@@ -1,0 +1,68 @@
+{
+  "network": "ckb-testnet",
+  "finishedAt": "2026-12-08T13:00:26.081Z",
+  "fiber": "0.10.1",
+  "fiberClaimCell": "55e6f5a",
+  "openSeconds": 98.312,
+  "whatThePlayerSaw": [
+    "Arrived",
+    "Confirming",
+    "Claimed",
+    "Received"
+  ],
+  "claimTransaction": "https://testnet.explorer.nervos.org/transaction/0x0f49403e34e1ddcb1fd392f263db9c59e6524ca45628dc96a439e827d4b4378e",
+  "passed": 10,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "player starts with nothing",
+      "ok": true,
+      "detail": "0 CKB on L1, no Fiber node"
+    },
+    {
+      "name": "player's page set itself up from one signature",
+      "ok": true,
+      "detail": "receiver 8f657e975aa90f03590362b9f13dffbc in 0.2 s"
+    },
+    {
+      "name": "redeeming a chest code makes the treasury pay",
+      "ok": true,
+      "detail": "{\"paymentHash\":\"0x6f4f1dbbb2bab17856b9618f12d7b359e7055b0c6c410c62ab8f3273b7562b89\",\"amount\":\"10000000000\",\"rarity\":\"common\"}"
+    },
+    {
+      "name": "the same player cannot open the same chest twice",
+      "ok": true,
+      "detail": "409 you have already opened this chest"
+    },
+    {
+      "name": "an unknown code opens nothing",
+      "ok": true,
+      "detail": "404 no chest has this code"
+    },
+    {
+      "name": "the chest went from found to opened by itself",
+      "ok": true,
+      "detail": "Arrived → Confirming → Claimed → Received in 98 s"
+    },
+    {
+      "name": "the reward is in the player's own address on L1",
+      "ok": true,
+      "detail": "98.9 CKB"
+    },
+    {
+      "name": "opening the chest is a public L1 transaction",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x0f49403e34e1ddcb1fd392f263db9c59e6524ca45628dc96a439e827d4b4378e"
+    },
+    {
+      "name": "the treasury's Fiber payment completed",
+      "ok": true,
+      "detail": "status Success"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ]
+}

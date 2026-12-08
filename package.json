@@ -1,0 +1,16 @@
+{
+  "name": "chest-hunt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "bash scripts/fetch-fiber-claim-cell.sh",
+    "typecheck": "tsc -p .",
+    "e2e:local": "tsx scripts/e2e-local.ts",
+    "tlc-limit": "tsx scripts/tlc-limit.mts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
