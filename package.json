@@ -3,14 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "bash scripts/fetch-fiber-claim-cell.sh",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && tsc -p web",
+    "build:web": "vite build web",
     "e2e:local": "tsx scripts/e2e-local.ts",
     "tlc-limit": "tsx scripts/tlc-limit.mts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "tsx": "^4.19.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#8f04db4a487d1ec8f625fe48608d4e62a503bad1"
   }
 }

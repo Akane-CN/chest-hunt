@@ -9,7 +9,9 @@
  * claiming it on chain. If nobody opens it, the LSP refunds it after expiry
  * and the treasury's payment fails back: the chest flies home.
  */
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
+import { extname, join, resolve } from "node:path";
 import { AMOUNT, ChestError, type ChestStore } from "./chests.js";
 
 export type GameDeps = {
@@ -19,6 +21,16 @@ export type GameDeps = {
   /** Pays an invoice from the treasury node; returns the payment hash. */
   pay: (invoice: string) => Promise<string>;
   log?: (message: string) => void;
+  /** Built player page to serve at /, if any. */
+  staticDir?: string;
+};
+
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
 };
 
 const MAX_BODY_BYTES = 4 * 1024;
@@ -102,6 +114,15 @@ export function createGameServer(deps: GameDeps): Server {
           })),
         );
         return;
+      }
+      if (request.method === "GET" && deps.staticDir) {
+        const base = resolve(deps.staticDir);
+        const file = resolve(join(base, decodeURIComponent(path === "/" ? "/index.html" : path)));
+        if (file.startsWith(base + "/") && existsSync(file) && statSync(file).isFile()) {
+          response.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" });
+          response.end(readFileSync(file));
+          return;
+        }
       }
       send(response, 404, { error: "not found" });
     } catch (err) {

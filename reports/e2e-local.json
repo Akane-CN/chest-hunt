@@ -1,33 +1,34 @@
 {
   "network": "ckb-testnet",
-  "finishedAt": "2026-12-08T13:00:26.081Z",
+  "finishedAt": "2026-12-09T15:43:06.435Z",
   "fiber": "0.10.1",
-  "fiberClaimCell": "55e6f5a",
-  "openSeconds": 98.312,
+  "readySeconds": 67.612,
+  "openSeconds": 12.092,
   "whatThePlayerSaw": [
-    "Arrived",
-    "Confirming",
-    "Claimed",
-    "Received"
+    "sending",
+    "confirming",
+    "ready",
+    "opening",
+    "opened"
   ],
-  "claimTransaction": "https://testnet.explorer.nervos.org/transaction/0x0f49403e34e1ddcb1fd392f263db9c59e6524ca45628dc96a439e827d4b4378e",
-  "passed": 10,
+  "claimTransaction": "https://testnet.explorer.nervos.org/transaction/0x58c4592e830a73319e25d5758013c7f7cbfd9ef77cf8c93ec0834438ace1b1da",
+  "passed": 11,
   "failed": 0,
   "checks": [
     {
-      "name": "player starts with nothing",
+      "name": "the page made a wallet and registered by itself",
+      "ok": true,
+      "detail": "receiver 62321b966bb8e217faa4478d83e428a5, 0.2 s after opening"
+    },
+    {
+      "name": "the player starts with nothing",
       "ok": true,
       "detail": "0 CKB on L1, no Fiber node"
     },
     {
-      "name": "player's page set itself up from one signature",
+      "name": "typing a chest code makes the treasury pay",
       "ok": true,
-      "detail": "receiver 8f657e975aa90f03590362b9f13dffbc in 0.2 s"
-    },
-    {
-      "name": "redeeming a chest code makes the treasury pay",
-      "ok": true,
-      "detail": "{\"paymentHash\":\"0x6f4f1dbbb2bab17856b9618f12d7b359e7055b0c6c410c62ab8f3273b7562b89\",\"amount\":\"10000000000\",\"rarity\":\"common\"}"
+      "detail": "0x61be889befe59c2e04c281fbca6e9e0343b4d1bc6ec540152e3c41c5205aa3f2"
     },
     {
       "name": "the same player cannot open the same chest twice",
@@ -40,9 +41,14 @@
       "detail": "404 no chest has this code"
     },
     {
-      "name": "the chest went from found to opened by itself",
+      "name": "the chest waits for the player to open it",
       "ok": true,
-      "detail": "Arrived → Confirming → Claimed → Received in 98 s"
+      "detail": "ready to open 68 s after the code"
+    },
+    {
+      "name": "clicking 开箱 opens it",
+      "ok": true,
+      "detail": "sending → confirming → ready → opening → opened; 12 s from click to opened"
     },
     {
       "name": "the reward is in the player's own address on L1",
@@ -52,7 +58,7 @@
     {
       "name": "opening the chest is a public L1 transaction",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x0f49403e34e1ddcb1fd392f263db9c59e6524ca45628dc96a439e827d4b4378e"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x58c4592e830a73319e25d5758013c7f7cbfd9ef77cf8c93ec0834438ace1b1da"
     },
     {
       "name": "the treasury's Fiber payment completed",

@@ -1,8 +1,8 @@
 // Measures how many held (unsettled) payments one Fiber channel can carry at once.
 import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { startTestEnv, listChannels, sleep } from "../vendor/fiber-claim-cell/lsp/src/testnet-env.js";
-import type { Hex } from "../vendor/fiber-claim-cell/lsp/src/fiber.js";
+import { startTestEnv, listChannels, sleep } from "fiber-claim-cell/testnet-env";
+import type { Hex } from "fiber-claim-cell";
 
 const CKB = 100_000_000n;
 const log = (m: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);

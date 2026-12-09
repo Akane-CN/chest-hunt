@@ -11,7 +11,8 @@
 线上黑客松作品，2026-12-15 截止，采用 build in public 的方式开发。
 
 - [x] 第 1 天：Fiber 节点、链上领取、到期退回在测试网上跑通；最小的"找到宝箱 → 官方付款 → 网页开箱"跑通（[开发日志](docs/devlog/2026-12-08.md)）
-- [ ] 宝箱界面、三类宝箱、邀请、全站动态、排行榜、数据页
+- [x] 第 2 天：fiber-claim-cell 可从 GitHub 安装；第一版玩家页面，输入宝箱码、点开箱都在真实页面上跑通（[开发日志](docs/devlog/2026-12-09.md)）
+- [ ] 三类宝箱、邀请、全站动态、排行榜、数据页
 - [ ] 公开体验网址
 
 需求与计划见 [docs/PRD.md](docs/PRD.md)。
@@ -28,8 +29,9 @@
 
 | 部分 | 来源 |
 | --- | --- |
-| claim cell 锁脚本、LSP 模块、领取页面、测试网节点脚本 | 依赖 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell)，固定在提交 `55e6f5a`；`npm install` 时由 [scripts/fetch-fiber-claim-cell.sh](scripts/fetch-fiber-claim-cell.sh) 拉到 `vendor/`，不进本仓库 |
-| 游戏服务（宝箱、兑换、动态） | 本仓库 [server/](server/)，比赛期间新做 |
+| claim cell 锁脚本、LSP 模块、领取与校验逻辑、测试网节点脚本 | npm 依赖 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell)，直接从 GitHub 安装并固定提交（见 [package.json](package.json)） |
+| 游戏服务（宝箱、兑换，并托管玩家页面） | 本仓库 [server/](server/)，比赛期间新做 |
+| 玩家页面（本地钱包、输入宝箱码、开箱） | 本仓库 [web/](web/)，比赛期间新做 |
 | 端到端脚本、通道容量测试 | 本仓库 [scripts/](scripts/)，比赛期间新做 |
 | 宝箱界面、三类宝箱、邀请、数据页 | 比赛期间新做（进行中） |
 
@@ -45,7 +47,7 @@ git clone https://github.com/Akane-CN/chest-hunt
 cd chest-hunt && npm install
 ```
 
-`npm install` 会顺带把 fiber-claim-cell 按固定提交拉到 `vendor/` 并安装它的依赖。
+`npm install` 会从 GitHub 安装 fiber-claim-cell 并当场编译。
 
 编译 Fiber 节点（v0.10.1）：
 
@@ -53,17 +55,13 @@ cd chest-hunt && npm install
 git clone --branch v0.10.1 https://github.com/nervosnetwork/fiber && (cd fiber && cargo build --release -p fiber-bin)
 ```
 
-构建测试用的领取页面，再跑端到端：
-
-```bash
-(cd vendor/fiber-claim-cell/app && VITE_DEV_SIGNER=1 npx vite build --outDir dist-e2e)
-```
+跑端到端：
 
 ```bash
 TESTNET_PRIVATE_KEY=0x... NODE_USE_ENV_PROXY=1 FNN_BIN=/path/to/fiber/target/release/fnn FNN_CONFIG_TEMPLATE=/path/to/fiber/config/testnet/config.yml npm run e2e:local
 ```
 
-脚本会在本机起 Fiber 节点、在测试网开通道（状态保存在 `FIBER_E2E_DIR`，默认 `/home/user/.fiber-e2e`，之后复用），然后用无头浏览器扮演一个全新玩家完成一次开箱，报告写到 `reports/e2e-local.json`。`NODE_USE_ENV_PROXY=1` 只在需要经代理上网的环境里用到。
+脚本会在本机起 Fiber 节点、在测试网开通道（状态保存在 `FIBER_E2E_DIR`，默认 `/home/user/.fiber-e2e`，之后复用），然后构建玩家页面，用无头浏览器扮演一个全新玩家：输入宝箱码、等宝箱就绪、点开箱，报告写到 `reports/e2e-local.json`。`NODE_USE_ENV_PROXY=1` 只在需要经代理上网的环境里用到。
 
 ## 边界
 

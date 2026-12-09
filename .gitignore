@@ -1,6 +1,7 @@
 node_modules/
-vendor/
-reports/*.png
+dist/
+web/dist*/
+reports/e2e-local.png
 .env
 .env.*
 *.key
