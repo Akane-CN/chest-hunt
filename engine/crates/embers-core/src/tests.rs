@@ -97,9 +97,10 @@ fn pages_fire_left_to_right() {
     // Brass Cog (+20 chips per Cog card) then Nameless (x2 mult, pay 1 ember).
     let mut run = run_with_hand(&[L_BRASS_COG, L_NAMELESS], &[(COG, 9), (STAR, 9)]);
     run.apply(Action::Play(0b11)).unwrap();
-    // Pair of 9s: 12 + 9 + 20 (cog) + 9 = 50 chips; mult 2 x2 = 4 → 200.
-    assert_eq!(last_score(&mut run), (HandType::Pair, 50, 400, 200));
-    assert_eq!(run.embers, START_EMBERS - 1);
+    // Pair of 9s: 12 + 9 + 16 (cog) + 9 = 46 chips; mult 2 x2 = 4 → 184.
+    assert_eq!(last_score(&mut run), (HandType::Pair, 46, 400, 184));
+    // The Nameless Leaf took its toll when the fight started.
+    assert_eq!(run.embers, START_EMBERS - NAMELESS_TOLL);
 }
 
 #[test]
@@ -108,8 +109,8 @@ fn clearing_a_fight_pays_rewards() {
     run.due = 10;
     run.apply(Action::Play(0b11)).unwrap();
     assert_eq!(run.phase, Phase::Auction);
-    // 25 + 3 (minor) + 3 (hands left) = 31, interest +3 = 34.
-    assert_eq!(run.embers, 34);
+    // 20 + 3 (minor) + 3 (hands left) = 26, interest +2 = 28.
+    assert_eq!(run.embers, 28);
     assert_eq!(run.fights_passed, 1);
 }
 
@@ -117,10 +118,10 @@ fn clearing_a_fight_pays_rewards() {
 fn shortfall_is_paid_in_embers() {
     let mut run = run_with_hand(&[], &[(0, 7), (1, 7)]);
     run.hands_left = 1;
-    // 52 of 300: short 248 → ceil(248 * 20 / 300) = 17 embers.
+    // 52 of 300: short 248 → ceil(248 * 30 / 300) = 25 embers: 20 paid, 5 borrowed.
     run.apply(Action::Play(0b11)).unwrap();
     assert_eq!(run.phase, Phase::Auction);
-    assert_eq!(run.embers, START_EMBERS - 17);
+    assert_eq!((run.embers, run.debt), (0, 5));
 }
 
 #[test]
@@ -271,5 +272,5 @@ fn an_empty_hand_and_pile_ends_the_fight() {
     run.apply(Action::Play(0b11)).unwrap();
     // Nothing left to play: the fight goes to shortfall settlement at once.
     assert_eq!(run.phase, Phase::Auction);
-    assert_eq!(run.embers, START_EMBERS - 17);
+    assert_eq!((run.embers, run.debt), (0, 5));
 }

@@ -27,16 +27,17 @@ cargo build -p embers-core --release --target wasm32-unknown-unknown
 cargo run -p embers-sim --release -- 1000
 ```
 
-## First balance numbers (rules v0.2, 1,000 runs per row)
+## Balance (rules v0.3, 2,000 runs per row)
 
-| Bot | Ledger cards | Clear rate | Avg fights passed | Avg actions |
-| --- | --- | --- | --- | --- |
-| greedy | none | 1.3% | 7.10 | 56 |
-| greedy | L1 L2 L3 | 71.0% | 8.64 | 58 |
-| greedy | L4 L5 L6 | 99.9% | 9.00 | 52 |
-| greedy + stoke | none | 0.0% | 6.47 | 70 |
-| greedy + stoke | L1 L2 L3 | 100.0% | 9.00 | 75 |
-| greedy + stoke + shop | none | 98.6% | 8.98 | 53 |
-| greedy + stoke + shop | L4 L5 L6 | 100.0% | 9.00 | 46 |
+The competent bot plays the best hand, discards weak hands, Stokes when short and buys Borrowed pages at the auction.
 
-Far from the targets in RULES §15 (35–55% without Ledger cards, +15–25 points with three): Ledger cards and Borrowed pages are much too strong, and the later Dues too low. Tuning is next.
+| Bot | Ledger cards | Clear rate |
+| --- | --- | --- |
+| competent | none | 52.0% |
+| competent | L1 L2 L3 | 77.6% |
+| competent | L4 L5 L6 | 79.8% |
+| greedy (no Stoke, no auction) | none | 0.0% |
+
+Targets (RULES §15): 40–60% without Ledger cards, +15–25 points with three. Per-card effect, the per-fight death and scrape rates, and the limits of these bots are in RULES §15; `SINGLE=1 cargo run -p embers-sim --release -- 2000` prints the per-card table.
+
+How it got here: rules v0.2 gave 1.3% for a greedy bot but about 99% as soon as a bot used the auction or carried Ledger cards. Seven rounds of changes followed; the list is in RULES §17.

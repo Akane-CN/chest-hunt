@@ -235,7 +235,8 @@ impl Run {
         if self.debt > 0 {
             self.debt += self.debt.div_ceil(5);
         }
-        let base = DUES[self.fight as usize];
+        let ledger = self.pages.iter().filter(|p| is_ledger(**p)).count() as u64;
+        let base = DUES[self.fight as usize] * (100 + LEDGER_DUE_PERCENT * ledger) / 100;
         self.due = match self.debt {
             0..=4 => base,
             5..=9 => base * 110 / 100,
@@ -259,6 +260,9 @@ impl Run {
         }
         let (fight, due, debt, polluted) = (self.fight, self.due, self.debt, self.polluted);
         self.emit(Event::FightStarted { fight, due, debt, polluted });
+        if self.pages.contains(&L_NAMELESS) && self.pay(NAMELESS_TOLL).is_err() {
+            self.end_run(Status::Extinguished);
+        }
     }
 
     fn refill(&mut self) {
@@ -428,9 +432,9 @@ impl Run {
                     let page = self.pages[slot];
                     let (c0, m0) = (chips, mlt);
                     match page {
-                        L_BRASS_COG if card.suit == COG => chips = chips.saturating_add(20),
+                        L_BRASS_COG if card.suit == COG => chips = chips.saturating_add(16),
                         B_FOG_MAP if card.suit == STAR => mlt = mlt.saturating_add(mult(3)),
-                        B_CANDLE_WAX if card.suit == CANDLE => mlt = mlt.saturating_mul(120) / 100,
+                        B_CANDLE_WAX if card.suit == CANDLE => mlt = mlt.saturating_mul(115) / 100,
                         B_CLOCK_EYE if card.rank == BISHOP || card.rank == KING => {
                             chips = chips.saturating_add(15);
                             mlt = mlt.saturating_add(mult(2));
@@ -449,17 +453,20 @@ impl Run {
             let page = self.pages[slot];
             let (c0, m0) = (chips, mlt);
             match page {
-                L_STAR_CHART if hand_type.is_straight() => mlt = mlt.saturating_add(mult(6)),
-                L_VIGIL_CANDLE => mlt = mlt.saturating_add(mult(self.stokes_total as u64)),
-                L_BOOK_OF_DEAD => chips = chips.saturating_add(4 * self.discarded_cards as u64),
+                L_STAR_CHART => {
+                    let bonus = if hand_type.is_straight() || hand_type == HandType::Flush { 12 } else { 1 };
+                    mlt = mlt.saturating_add(mult(bonus))
+                }
+                L_VIGIL_CANDLE => mlt = mlt.saturating_add(mult(1 + self.stokes_total as u64 / 3)),
+                L_BOOK_OF_DEAD => chips = chips.saturating_add(2 * self.discarded_cards as u64),
                 L_NAMELESS => mlt = mlt.saturating_mul(200) / 100,
-                B_SOOT => mlt = mlt.saturating_add(mult(4)),
+                B_SOOT => mlt = mlt.saturating_add(mult(3)),
                 B_TIMETABLE if matches!(hand_type, HandType::TwoPair | HandType::FullHouse) => {
                     chips = chips.saturating_add(30)
                 }
                 B_PAWN => mlt = mlt.saturating_add(mult(2 * self.discards_left as u64)),
-                B_BELL if played.len() == 5 => mlt = mlt.saturating_mul(150) / 100,
-                B_DEED => mlt = mlt.saturating_add(mult((self.embers / 5) as u64)),
+                B_BELL if played.len() == 5 => mlt = mlt.saturating_mul(130) / 100,
+                B_DEED => mlt = mlt.saturating_add(mult((self.embers / 8) as u64)),
                 _ => {}
             }
             if (chips, mlt) != (c0, m0) {
@@ -489,11 +496,6 @@ impl Run {
             }
         }
 
-        if self.pages.contains(&L_NAMELESS) && self.pay(1).is_err() {
-            self.end_run(Status::Extinguished);
-            return Ok(());
-        }
-
         if self.warden() == Some(1) && !self.hand.is_empty() {
             let last = self.hand.len() - 1;
             let cards = self.remove_from_hand(&[last]);
@@ -514,7 +516,7 @@ impl Run {
             self.end_fight(true);
         } else if self.hands_left == 0 || (self.hand.is_empty() && self.draw.is_empty()) {
             let short = self.due - self.settled;
-            let cost = (short * 20).div_ceil(self.due) as u32;
+            let cost = (short * SHORTFALL_STEPS).div_ceil(self.due) as u32;
             if self.pay(cost).is_err() {
                 self.end_run(Status::Extinguished);
             } else {

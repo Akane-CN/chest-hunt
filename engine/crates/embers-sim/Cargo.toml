@@ -9,3 +9,4 @@ publish = false
 
 [dependencies]
 embers-core = { path = "../embers-core" }
+rayon = "1.12"

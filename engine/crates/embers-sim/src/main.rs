@@ -3,7 +3,8 @@
 //! Usage: embers-sim [runs per row, default 2000]
 
 use embers_core::content::*;
-use embers_core::{Action, Phase, Run, Status};
+use embers_core::{Action, Event, Phase, Run, Status};
+use rayon::prelude::*;
 
 #[derive(Clone, Copy)]
 struct Policy {
@@ -79,46 +80,71 @@ fn decide(run: &Run, p: Policy) -> Action {
     }
 }
 
+#[derive(Default, Clone)]
 struct Stats {
+    runs: u32,
     cleared: u32,
     fights: u64,
     actions: u64,
     embers_end: u64,
     debt_runs: u32,
-    max_actions: u64,
-    passed_hist: [u32; 10],
+    /// Per fight: reached, passed cleanly, scraped through.
+    reached: [u32; 9],
+    clean: [u32; 9],
+    scraped: [u32; 9],
+}
+
+impl Stats {
+    fn add(mut self, o: Stats) -> Stats {
+        self.runs += o.runs;
+        self.cleared += o.cleared;
+        self.fights += o.fights;
+        self.actions += o.actions;
+        self.embers_end += o.embers_end;
+        self.debt_runs += o.debt_runs;
+        for i in 0..9 {
+            self.reached[i] += o.reached[i];
+            self.clean[i] += o.clean[i];
+            self.scraped[i] += o.scraped[i];
+        }
+        self
+    }
+}
+
+fn one_run(i: u32, loadout: &[u8], p: Policy) -> Stats {
+    let mut st = Stats { runs: 1, ..Default::default() };
+    let mut seed = [0u8; 32];
+    seed[..4].copy_from_slice(&i.to_le_bytes());
+    seed[4] = 0xe5;
+    let mut run = Run::new(seed, loadout, true).unwrap();
+    let mut n = 0u64;
+    st.reached[0] = 1;
+    while run.status.is_none() && n < 5_000 {
+        let a = decide(&run, p);
+        if run.apply(a).is_ok() {
+            n += 1;
+        } else if run.apply(Action::LeaveAuction).is_err() && run.apply(Action::Play(1)).is_err() {
+            run.apply(Action::Concede).unwrap();
+        }
+        for e in run.take_events() {
+            if let Event::FightEnded { fight, cleared, .. } = e {
+                let f = fight as usize;
+                if cleared { st.clean[f] += 1 } else { st.scraped[f] += 1 }
+                if f + 1 < 9 { st.reached[f + 1] += 1 }
+            }
+        }
+    }
+    let r = run.result().expect("run ended");
+    st.cleared = (r.status == Status::Cleared) as u32;
+    st.debt_runs = (r.debt > 0) as u32;
+    st.fights = r.fights_passed as u64;
+    st.actions = n;
+    st.embers_end = r.embers as u64;
+    st
 }
 
 fn simulate(runs: u32, loadout: &[u8], p: Policy) -> Stats {
-    let mut st = Stats { cleared: 0, fights: 0, actions: 0, embers_end: 0, debt_runs: 0, max_actions: 0, passed_hist: [0; 10] };
-    for i in 0..runs {
-        let mut seed = [0u8; 32];
-        seed[..4].copy_from_slice(&i.to_le_bytes());
-        seed[4] = 0xe5;
-        let mut run = Run::new(seed, loadout, false).unwrap();
-        let mut n = 0u64;
-        while run.status.is_none() && n < 5_000 {
-            let a = decide(&run, p);
-            if run.apply(a).is_ok() {
-                n += 1;
-            } else if run.apply(Action::LeaveAuction).is_err() && run.apply(Action::Play(1)).is_err() {
-                run.apply(Action::Concede).unwrap();
-            }
-        }
-        let r = run.result().expect("run ended");
-        if r.status == Status::Cleared {
-            st.cleared += 1;
-        }
-        if r.debt > 0 {
-            st.debt_runs += 1;
-        }
-        st.fights += r.fights_passed as u64;
-        st.passed_hist[r.fights_passed as usize] += 1;
-        st.actions += n;
-        st.max_actions = st.max_actions.max(n);
-        st.embers_end += r.embers as u64;
-    }
-    st
+    (0..runs).into_par_iter().map(|i| one_run(i, loadout, p)).reduce(Stats::default, Stats::add)
 }
 
 fn main() {
@@ -133,24 +159,45 @@ fn main() {
         ("L1 L2 L3 (commons)", &[L_STAR_CHART, L_BRASS_COG, L_VIGIL_CANDLE]),
         ("L4 L5 L6 (rare+legendary)", &[L_BOOK_OF_DEAD, L_MIRROR_WRIT, L_NAMELESS]),
     ];
+    if std::env::var("SINGLE").is_ok() {
+        let p = Policy { name: "greedy+stoke+shop", stoke: true, shop: true };
+        let base = simulate(runs, &[], p);
+        println!("{runs} runs per row, policy {}", p.name);
+        println!("| ledger card | clear | vs none |");
+        println!("| --- | --- | --- |");
+        let b = 100.0 * base.cleared as f64 / runs as f64;
+        println!("| none | {b:.1}% | |");
+        for (l, name) in ["L1 Star Chart Fragment", "L2 Brass Gear", "L3 Vigil Candle", "L4 Ledger of the Dead", "L5 Mirrored Contract", "L6 The Nameless Leaf"].iter().enumerate() {
+            let s = simulate(runs, &[l as u8], p);
+            let c = 100.0 * s.cleared as f64 / runs as f64;
+            println!("| {name} | {c:.1}% | {:+.1} |", c - b);
+        }
+        return;
+    }
     println!("{runs} runs per row");
-    println!("| policy | loadout | clear rate | avg fights passed | avg actions | max actions | avg embers at end | runs ending in debt | fights passed: 0..9 |");
+    println!("| policy | loadout | clear | avg fights | avg actions | embers at end | in debt | died at fight 1..9 (% of runs) | scraped at fight 1..9 (% of those reaching) |");
     println!("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     for p in policies {
         for (name, l) in loadouts {
             let s = simulate(runs, l, p);
             let f = runs as f64;
+            let died: Vec<String> = (0..9)
+                .map(|i| format!("{:.0}", 100.0 * (s.reached[i] - s.clean[i] - s.scraped[i]) as f64 / f))
+                .collect();
+            let scraped: Vec<String> = (0..9)
+                .map(|i| if s.reached[i] == 0 { "-".into() } else { format!("{:.0}", 100.0 * s.scraped[i] as f64 / s.reached[i] as f64) })
+                .collect();
             println!(
-                "| {} | {} | {:.1}% | {:.2} | {:.0} | {} | {:.1} | {:.1}% | {:?} |",
+                "| {} | {} | {:.1}% | {:.2} | {:.0} | {:.1} | {:.0}% | {} | {} |",
                 p.name,
                 name,
                 100.0 * s.cleared as f64 / f,
                 s.fights as f64 / f,
                 s.actions as f64 / f,
-                s.max_actions,
                 s.embers_end as f64 / f,
                 100.0 * s.debt_runs as f64 / f,
-                s.passed_hist
+                died.join(" "),
+                scraped.join(" ")
             );
         }
     }

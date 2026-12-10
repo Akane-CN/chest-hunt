@@ -2,7 +2,7 @@ English | [中文](RULES.zh-CN.md)
 
 # Embers · Competition Edition Rules
 
-- Version: v0.2 (draft rules; changes in Section 17)
+- Version: v0.3 (draft rules; changes in Section 17)
 - Date: 2026-12-10
 - Maintainer: Akane / Akane-CN; this draft was written by Claude and is pending confirmation.
 - Setting source: *Cinder Ledger* (余烬账本) GDD v0.1 (world, covenants, palette). The gameplay genre reference is deck-building with "poker hands + numeric scoring"; the names, cards, numbers and art are all original.
@@ -35,7 +35,7 @@ The rules core only accepts actions and produces deterministic results; visuals 
 
 ## 2. Structure of a run
 
-1. **Start**: E = 25, Debt = 0. Choose up to 3 Ledger cards from your own on-chain Black Ledger and put them in Page slots (at most 1 of each kind). The deck is a standard 52 cards.
+1. **Start**: E = 20, Debt = 0. Choose up to 3 Ledger cards from your own on-chain Black Ledger and put them in Page slots (at most 1 of each kind). The deck is a standard 52 cards.
 2. **Three Nights, three collections per Night**: Minor Collector → Major Collector → Warden, 9 fights in total (Section 8).
 3. **After each fight** (except the 9th), enter the Midnight Auction (Section 11).
 4. **End**:
@@ -70,7 +70,7 @@ The rules core only accepts actions and produces deterministic results; visuals 
 2. Each step the player does exactly one thing: play, discard, Stoke, Rake, Extra hand, or use an Arcana (Sections 7, 10).
 3. After a play or discard, draw back up to 8 from the front of the shuffled draw pile; once the draw pile is empty, no more cards are drawn.
 4. As soon as the accumulated Settlement ≥ Due, the fight ends immediately and counts as **passed**.
-5. If all hands are used, or nothing is left to play (hand and draw pile both empty), and the fight is not passed: **Shortfall settlement**. With shortfall s = Due − accumulated Settlement, pay ⌈s × 20 / Due⌉ Embers (1 per 5% short). If you can pay (including by borrowing fire), the fight counts as **Scraped through**: no fight reward and no Afterglow; if you cannot pay, you are Extinguished.
+5. If all hands are used, or nothing is left to play (hand and draw pile both empty), and the fight is not passed: **Shortfall settlement**. With shortfall s = Due − accumulated Settlement, pay ⌈s × 30 / Due⌉ Embers (1 per 3⅓% short). If you can pay (including by borrowing fire), the fight counts as **Scraped through**: no fight reward and no Afterglow; if you cannot pay, you are Extinguished.
 6. Hand positions are numbered 0–7 from left to right. Newly drawn cards go on the far right. When playing or discarding, the selected cards are processed in ascending position order.
 
 ## 5. Hand types
@@ -126,7 +126,7 @@ One play is computed in this order:
 
 | Source | Amount |
 | --- | --- |
-| Fight reward | Minor Collector 3, Major Collector 4, Warden 6 |
+| Fight reward | Minor Collector 3, Major Collector 3, Warden 5 |
 | Afterglow | +1 per remaining hand |
 | Interest | After the two items above are settled, +1 per 10 E held, at most +3 |
 
@@ -153,9 +153,11 @@ For Wax Seal cards see Section 10.3.
 
 | Night | Minor Collector | Major Collector | Warden |
 | --- | --- | --- | --- |
-| Night 1 | 300 | 450 | 600 · The Lighthouse Deacon |
-| Night 2 | 1,100 | 1,650 | 2,200 · The Brass Councillor |
-| Night 3 | 3,500 | 5,250 | 7,000 · The Midnight Inspector |
+| Night 1 | 300 | 500 | 700 · The Lighthouse Deacon |
+| Night 2 | 1,200 | 1,800 | 2,400 · The Brass Councillor |
+| Night 3 | 4,000 | 6,000 | 8,000 · The Midnight Inspector |
+
+**Every power comes with a debt**: each Ledger card brought into the run raises every Due by 5% (applied before the Debt surcharge of Section 7.4; all percentages round down).
 
 | Warden | Rule |
 | --- | --- |
@@ -169,12 +171,12 @@ Each kind of Ledger card corresponds to one xUDT token; you can put it in a Page
 
 | ID | Name | Covenant | Rarity | Timing | Effect |
 | --- | --- | --- | --- | --- | --- |
-| L1 | Star Chart Fragment (星图残页) | Astral | Common | Play | Hand type is Straight or Straight flush: +6 Mult |
-| L2 | Brass Gear (黄铜齿轮) | Forge | Common | Scoring card | Cog suit: +20 Chips |
-| L3 | Vigil Candle (守夜血烛) | Blood | Common | Play | Total Stokes this run × 1 Mult |
-| L4 | Ledger of the Dead (亡者账簿) | Epitaph | Rare | Play | +4 Chips per card discarded this fight |
+| L1 | Star Chart Fragment (星图残页) | Astral | Common | Play | Straight, Flush or Straight flush: +12 Mult; any other hand: +1 Mult |
+| L2 | Brass Gear (黄铜齿轮) | Forge | Common | Scoring card | Cog suit: +16 Chips |
+| L3 | Vigil Candle (守夜血烛) | Blood | Common | Play | +1 Mult, plus +1 Mult per 3 Stokes so far this run |
+| L4 | Ledger of the Dead (亡者账簿) | Epitaph | Rare | Play | +2 Chips per card discarded this fight |
 | L5 | Mirrored Contract (镜中契约) | Mirror | Rare | Scoring card | The first scoring card is retriggered 1 extra time |
-| L6 | The Nameless Leaf (空名之页) | Nameless | Legendary | Play | ×2 Mult; pay 1 E after this play (if it cannot be paid even by borrowing, the run is Extinguished) |
+| L6 | The Nameless Leaf (空名之页) | Nameless | Legendary | Play | ×2 Mult; pay 2 E at the start of every fight (if it cannot be paid even by borrowing, the run is Extinguished) |
 
 ## 10. In-run cards
 
@@ -182,14 +184,14 @@ Each kind of Ledger card corresponds to one xUDT token; you can put it in a Page
 
 | ID | Name | Rarity | Price | Timing | Effect |
 | --- | --- | --- | --- | --- | --- |
-| B1 | Soot-Stained Folio (煤烟账页) | Common | 4 | Play | +4 Mult |
-| B2 | Railway Timetable (列车时刻表) | Common | 4 | Play | Hand type is Two pair or Full house: +30 Chips |
-| B3 | Pawn Ticket (典当票) | Common | 4 | Play | +2 Mult per discard remaining this fight |
-| B4 | Fog City Star Chart (雾都星图) | Common | 5 | Scoring card | Star suit: +3 Mult |
-| B5 | Candle Tears (烛泪) | Rare | 6 | Scoring card | Candle suit: ×1.2 Mult |
-| B6 | Clockwork Eye (机械义眼) | Rare | 6 | Scoring card | Bishop or King: +15 Chips, +2 Mult |
-| B7 | Graveyard Bell (墓园铃) | Rare | 6 | Play | When 5 cards are played: ×1.5 Mult |
-| B8 | Midnight Deed (午夜契据) | Rare | 7 | Play | +1 Mult per 5 E currently held |
+| B1 | Soot-Stained Folio (煤烟账页) | Common | 5 | Play | +3 Mult |
+| B2 | Railway Timetable (列车时刻表) | Common | 5 | Play | Hand type is Two pair or Full house: +30 Chips |
+| B3 | Pawn Ticket (典当票) | Common | 5 | Play | +2 Mult per discard remaining this fight |
+| B4 | Fog City Star Chart (雾都星图) | Common | 6 | Scoring card | Star suit: +3 Mult |
+| B5 | Candle Tears (烛泪) | Rare | 7 | Scoring card | Candle suit: ×1.15 Mult |
+| B6 | Clockwork Eye (机械义眼) | Rare | 7 | Scoring card | Bishop or King: +15 Chips, +2 Mult |
+| B7 | Graveyard Bell (墓园铃) | Rare | 7 | Play | When 5 cards are played: ×1.3 Mult |
+| B8 | Midnight Deed (午夜契据) | Rare | 8 | Play | +1 Mult per 8 E currently held |
 
 ### 10.2 Arcana (single-use, at most 2 held at a time)
 
@@ -271,13 +273,13 @@ Tape = header + action sequence, binary-encoded.
 
 ## 15. Balance and testing
 
-**Simulation bots**: random; greedy (each step plays the hand with the highest Settlement); greedy with Stoke (Stokes when the gap is large).
+**Simulation bots**: greedy (each step plays the hand with the highest Settlement, discards when it is weak); greedy with Stoke (Stokes when the gap is large); and the **competent bot**, greedy with Stoke that also buys Borrowed pages at the auction. The targets apply to the competent bot: a bot that ignores the auction uses only half of the game.
 
-**Initial balance targets**:
+**Balance targets**:
 
 | Metric | Target |
 | --- | --- |
-| Clear rate of the greedy bot without Ledger cards | 35–55% |
+| Clear rate of the competent bot without Ledger cards | 40–60% |
 | Clear-rate gain with 3 Ledger cards | +15–25 percentage points |
 | Actions per run | 60–90 |
 | Length of a run (human) | 15–20 minutes |
@@ -287,6 +289,17 @@ Tape = header + action sequence, binary-encoded.
 - Random action sequences: no crashes, and every illegal action makes the tape invalid;
 - Three-way consistency: native, WebAssembly and RISC-V (CKB-VM) give exactly the same results on the same batch of tapes;
 - On-chain cost: record the worst-case cycles.
+
+**Results for v0.3** (`embers-sim`, 2,000 runs per row):
+
+| Bot | Ledger cards | Clear rate |
+| --- | --- | --- |
+| competent | none | 52.0% |
+| competent | L1 L2 L3 (commons) | 77.6% (+25.6) |
+| competent | L4 L5 L6 (rare, legendary) | 79.8% (+27.8) |
+| greedy | none | 0.0% |
+
+One Ledger card alone adds +1 to +9 points for the competent bot. Limits of these numbers: the bots never use Arcana, never build around a suit or a hand type, and so undervalue cards such as Brass Gear and Mirrored Contract; in the last two fights more than half of the runs that get there scrape through by paying Embers. Human play testing has to confirm the curve.
 
 ## 16. Not in the competition edition
 
@@ -301,4 +314,11 @@ From the GDD: the Clarity system, promotion and rituals, random events, chapters
 - The Brass Councillor's forced discard does not count for Ledger of the Dead; the Midnight Inspector requires all cards in hand when fewer than 5 remain; failing to pay for The Nameless Leaf extinguishes the run; Pyre does not draw replacements (Sections 8, 9, 10).
 - How the auction draws its lots and which random index it uses (Section 11).
 - The Use Arcana action carries three parameter bytes; the interim ruleset hash (Section 13).
+
+**v0.3** (2026-12-10), balance from simulation:
+- Start with 20 Embers (was 25); fight rewards 3 / 3 / 5 (was 3 / 4 / 6); Shortfall settlement costs ⌈s × 30 / Due⌉ (was × 20).
+- Dues: 300 / 500 / 700, 1,200 / 1,800 / 2,400, 4,000 / 6,000 / 8,000.
+- New: each Ledger card brought into a run raises every Due by 5% (Section 8).
+- Ledger cards: Star Chart Fragment +12 Mult on Straight, Flush or Straight flush and +1 on any other hand; Brass Gear +16 Chips; Vigil Candle +1 Mult plus +1 per 3 Stokes; Ledger of the Dead +2 Chips per discarded card; The Nameless Leaf pays 2 E per fight instead of 1 E per play.
+- Borrowed pages: prices +1; Soot-Stained Folio +3 Mult; Candle Tears ×1.15; Graveyard Bell ×1.3; Midnight Deed +1 Mult per 8 E.
 

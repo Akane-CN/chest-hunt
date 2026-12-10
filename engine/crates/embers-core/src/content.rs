@@ -2,8 +2,8 @@
 
 use crate::cards::HandType;
 
-pub const RULES_VERSION: u8 = 1;
-pub const START_EMBERS: u32 = 25;
+pub const RULES_VERSION: u8 = 3;
+pub const START_EMBERS: u32 = 20;
 pub const DEBT_LIMIT: u32 = 15;
 pub const HAND_SIZE: usize = 8;
 pub const BASE_HANDS: u8 = 4;
@@ -13,6 +13,12 @@ pub const MAX_PAGES: usize = 5;
 pub const MAX_ARCANA: usize = 2;
 pub const MAX_LOADOUT: usize = 3;
 pub const FIGHTS: u8 = 9;
+/// Shortfall settlement costs ceil(short × SHORTFALL_STEPS / due) embers.
+pub const SHORTFALL_STEPS: u64 = 30;
+/// Embers The Nameless Leaf takes at the start of each fight.
+pub const NAMELESS_TOLL: u32 = 2;
+/// Every Ledger card brought into a run raises every Due by this many percent.
+pub const LEDGER_DUE_PERCENT: u64 = 5;
 
 /// (base chips, base mult, chips per level, mult per level), by hand type.
 pub const HANDS: [(u64, u64, u64, u64); 9] = [
@@ -35,7 +41,7 @@ pub fn hand_base(t: HandType, level: u8) -> (u64, u64) {
 }
 
 /// Due of each fight before debt (RULES §8).
-pub const DUES: [u64; 9] = [300, 450, 600, 1_100, 1_650, 2_200, 3_500, 5_250, 7_000];
+pub const DUES: [u64; 9] = [300, 500, 700, 1_200, 1_800, 2_400, 4_000, 6_000, 8_000];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Collector {
@@ -57,8 +63,8 @@ pub fn collector(fight: u8) -> Collector {
 pub fn clear_reward(fight: u8) -> u32 {
     match collector(fight) {
         Collector::Minor => 3,
-        Collector::Major => 4,
-        Collector::Warden(_) => 6,
+        Collector::Major => 3,
+        Collector::Warden(_) => 5,
     }
 }
 
@@ -89,10 +95,10 @@ pub fn is_ledger(p: PageId) -> bool {
 /// Price of a borrowed page in embers; ledger cards are not sold in a run.
 pub fn page_price(p: PageId) -> u32 {
     match p {
-        B_SOOT | B_TIMETABLE | B_PAWN => 4,
-        B_FOG_MAP => 5,
-        B_CANDLE_WAX | B_CLOCK_EYE | B_BELL => 6,
-        B_DEED => 7,
+        B_SOOT | B_TIMETABLE | B_PAWN => 5,
+        B_FOG_MAP => 6,
+        B_CANDLE_WAX | B_CLOCK_EYE | B_BELL => 7,
+        B_DEED => 8,
         _ => 0,
     }
 }
