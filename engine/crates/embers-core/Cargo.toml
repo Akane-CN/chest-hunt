@@ -1,0 +1,10 @@
+[package]
+name = "embers-core"
+description = "Deterministic rules engine for Embers: one run, replayable from a tape"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+blake2b-ref = "0.3"

@@ -1,0 +1,24 @@
+//! Embers rules engine.
+//!
+//! `no_std` + `alloc`, integers only, no clock and no ambient randomness: the
+//! same tape gives the same result in the browser (WebAssembly), the simulator
+//! (native) and on chain (RISC-V in CKB-VM). See docs/RULES.md.
+
+#![no_std]
+
+extern crate alloc;
+#[cfg(test)]
+extern crate std;
+
+pub mod cards;
+pub mod content;
+pub mod rng;
+pub mod run;
+pub mod tape;
+
+pub use cards::{evaluate, Card, HandType};
+pub use run::{Action, Error, Event, Phase, Run, RunResult, Status};
+pub use tape::{replay, ruleset_hash, Tape, TapeError};
+
+#[cfg(test)]
+mod tests;

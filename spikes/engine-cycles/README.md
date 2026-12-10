@@ -1,3 +1,5 @@
+English | [中文](README.zh-CN.md)
+
 # Spike: what does replaying a run on chain cost in ckb-js-vm?
 
 Question: can the game's rules engine be plain TypeScript and still be verified on chain, or must it be Rust?

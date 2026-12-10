@@ -1,291 +1,304 @@
-# 余烬 · 比赛版规则说明
+English | [中文](RULES.zh-CN.md)
 
-- 版本：v0.1（规则草案）
-- 日期：2026-12-10
-- 维护者：Akane / Akane-CN；本稿由 Claude 起草，待确认。
-- 设定来源：《余烬账本 Cinder Ledger》GDD v0.1（世界观、秘契、色板）。玩法类型参考"扑克牌型 + 数值结算"的卡组构筑，名称、卡牌、数值与美术均为原创。
-- 引擎：Rust 规则核心（`no_std` + `alloc`），同一份代码编译为 WebAssembly（浏览器、批量模拟）和 RISC-V（链上验证）。
-- 本文所有数值都是初始值，要用批量模拟调平衡（第 15 节），改动时同步更新规则版本号。
+# Embers · Competition Edition Rules
 
-## 0. 核心概念
+- Version: v0.2 (draft rules; changes in Section 17)
+- Date: 2026-12-10
+- Maintainer: Akane / Akane-CN; this draft was written by Claude and is pending confirmation.
+- Setting source: *Cinder Ledger* (余烬账本) GDD v0.1 (world, covenants, palette). The gameplay genre reference is deck-building with "poker hands + numeric scoring"; the names, cards, numbers and art are all original.
+- Engine: a Rust rules core (`no_std` + `alloc`); the same code compiles to WebAssembly (browser, batch simulation) and RISC-V (on-chain verification).
+- Every number in this document is an initial value and must be balanced through batch simulation (Section 15); bump the rules version number whenever a value changes.
 
-**花费自己的余烬去通关。** 余烬（Embers，记作 E）既是生命也是货币：燃烧余烬能立刻变强，在拍卖行买牌也要花余烬，打不过讨债人时还可以用余烬补足欠款；余烬耗尽，这一局就熄灭了。
+## 0. Core concept
 
-规则核心只接受操作、给出确定性的结果；画面和动画不能影响任何结算。
+**Spend your own Embers to get through.** Embers (written E) are both life and currency: burning Embers makes you stronger immediately, buying cards at the Auction costs Embers, and when you cannot beat a Collector you can still use Embers to cover the shortfall. When your Embers run out, the run is extinguished.
 
-## 1. 术语
+The rules core only accepts actions and produces deterministic results; visuals and animations can never affect any settlement.
 
-| 术语 | 英文 | 含义 |
+## 1. Glossary
+
+| Term | Chinese | Meaning |
 | --- | --- | --- |
-| 余烬 | Embers (E) | 唯一的资源：生命兼货币 |
-| 讨债人 | Collector | 一场战斗 |
-| 账额 | Due | 这场需要打出的清算值总量 |
-| 清算值 | Settlement | 一次出牌的得分 = 筹码 × 倍率 |
-| 筹码 / 倍率 | Chips / Mult | 清算值的两个因子 |
-| 夜 | Night | 三场讨债组成一夜，比赛版共三夜 |
-| 账本卡 | Ledger card | 链上长期持有的卡，对应一种卡代币 |
-| 借页 | Borrowed page | 本局在拍卖行买到的临时卡，局后消失 |
-| 页位 | Page slot | 放账本卡和借页的位置，共 5 个 |
-| 秘术 | Arcana | 一次性消耗品 |
-| 印封 | Seal | 附在单张扑克牌上的强化 |
-| 债务 | Debt | 借火欠下的余烬 |
-| 磁带 | Tape | 种子来源加全部操作，可重放整局 |
+| Embers (E) | 余烬 | The only resource: both life and currency |
+| Collector | 讨债人 | One fight |
+| Due | 账额 | Total Settlement required in this fight |
+| Settlement | 清算值 | The score of one play = Chips × Mult |
+| Chips / Mult | 筹码 / 倍率 | The two factors of Settlement |
+| Night | 夜 | Three collections make one Night; the competition edition has three Nights |
+| Ledger card | 账本卡 | A card held long-term on chain, each kind corresponding to one card token |
+| Borrowed page | 借页 | A temporary card bought at the Auction during this run; gone after the run |
+| Page slot | 页位 | Slots holding Ledger cards and Borrowed pages; 5 in total |
+| Arcana | 秘术 | Single-use consumables |
+| Seal | 印封 | An enhancement attached to a single playing card |
+| Debt | 债务 | Embers owed from borrowing fire |
+| Tape | 磁带 | The seed source plus every action; replays the whole run |
 
-## 2. 一局的结构
+## 2. Structure of a run
 
-1. **开局**：E = 25，债务 = 0。从自己链上的黑色账本里选最多 3 张账本卡放入页位（同一种只能带 1 张）。牌组为标准 52 张。
-2. **三夜，每夜三场讨债**：小讨债人 → 大讨债人 → 首领，共 9 场（第 8 节）。
-3. **每场之后**（第 9 场除外）进入午夜拍卖行（第 11 节）。
-4. **结束**：
-   - 通关：打完第 9 场；
-   - 熄灭：需要支付余烬却付不起，也不能再借火（第 7.4 节）；
-   - 放弃：玩家主动结束。
+1. **Start**: E = 25, Debt = 0. Choose up to 3 Ledger cards from your own on-chain Black Ledger and put them in Page slots (at most 1 of each kind). The deck is a standard 52 cards.
+2. **Three Nights, three collections per Night**: Minor Collector → Major Collector → Warden, 9 fights in total (Section 8).
+3. **After each fight** (except the 9th), enter the Midnight Auction (Section 11).
+4. **End**:
+   - Cleared: the 9th fight is finished;
+   - Extinguished: you must pay Embers but cannot afford it and cannot borrow any more (Section 7.4);
+   - Abandoned: the player ends the run voluntarily.
 
-## 3. 牌组
+## 3. The deck
 
-| 印记 | 编号 | 对应秘契 |
+| Suit | Index | Covenant |
 | --- | --- | --- |
-| 星 | 0 | 星谕 |
-| 齿 | 1 | 铸律 |
-| 烛 | 2 | 血烛 |
-| 碑 | 3 | 葬忆 |
+| Star | 0 | Astral |
+| Cog | 1 | Forge |
+| Candle | 2 | Blood |
+| Stone | 3 | Epitaph |
 
-- 点数 2–14：2–10 为数字牌，11 侍从，12 主教，13 君主，14 原火。
-- 每张牌的筹码值：2–10 等于点数；侍从、主教、君主为 10；原火为 11。
-- 每张牌有唯一编号：初始 52 张为 0–51（按印记 0–3、点数 2–14 的顺序），之后新加入的牌依次编号。
-- 每张牌最多带一个印封（第 10.3 节）。
+- Ranks 2–14: 2–10 are number cards, 11 Page, 12 Bishop, 13 King, 14 Origin.
+- Chip value of each card: 2–10 equal their rank; Page, Bishop and King are 10; Origin is 11.
+- Every card has a unique ID: the initial 52 cards are 0–51 (ordered by suit 0–3, then rank 2–14); cards added later are numbered sequentially after that.
+- Each card carries at most one Seal (Section 10.3).
 
-## 4. 一场讨债
+## 4. A fight
 
-| 项 | 基础值 |
+| Item | Base value |
 | --- | --- |
-| 手牌上限 | 8 |
-| 出牌次数 | 4 |
-| 弃牌次数 | 3 |
-| 每次出牌或弃牌的张数 | 1–5 张 |
+| Hand size | 8 |
+| Hands (plays) | 4 |
+| Discards | 3 |
+| Cards per play or discard | 1–5 |
 
-1. 开场：把牌组中所有未被移除的牌洗成牌库（第 12 节），抽到 8 张。
-2. 玩家每步只能做一件事：出牌、弃牌、燃烧、拨火、续手、使用秘术（第 7、10 节）。
-3. 出牌或弃牌后，从牌库补到 8 张；牌库空了就不再补。
-4. 累计清算值 ≥ 账额时，这场立即结束，判为**过关**。
-5. 出牌次数用完仍未过关：进入**欠款清偿**。欠额 s = 账额 − 累计清算值，需要支付 ⌈s × 20 / 账额⌉ 点余烬（每欠 5% 付 1 点）。付得起（含借火）就判为**勉强过关**：没有过关奖励，也没有余温；付不起就熄灭。
-6. 手牌位置从左到右编号 0–7。新抽的牌放在最右边。出牌、弃牌时选中的牌按位置从小到大处理。
+1. Opening: shuffle every card of the deck that has not been removed into the draw pile (Section 12), then draw 8.
+2. Each step the player does exactly one thing: play, discard, Stoke, Rake, Extra hand, or use an Arcana (Sections 7, 10).
+3. After a play or discard, draw back up to 8 from the front of the shuffled draw pile; once the draw pile is empty, no more cards are drawn.
+4. As soon as the accumulated Settlement ≥ Due, the fight ends immediately and counts as **passed**.
+5. If all hands are used, or nothing is left to play (hand and draw pile both empty), and the fight is not passed: **Shortfall settlement**. With shortfall s = Due − accumulated Settlement, pay ⌈s × 20 / Due⌉ Embers (1 per 5% short). If you can pay (including by borrowing fire), the fight counts as **Scraped through**: no fight reward and no Afterglow; if you cannot pay, you are Extinguished.
+6. Hand positions are numbered 0–7 from left to right. Newly drawn cards go on the far right. When playing or discarding, the selected cards are processed in ascending position order.
 
-## 5. 牌型
+## 5. Hand types
 
-只有构成牌型的牌是**计分牌**，其余一起打出的牌不计分。
+Only the cards that form the hand type are **scoring cards**; any other cards played with them do not score.
 
-| 牌型 | 条件 | 计分牌 | 基础筹码 | 基础倍率 | 每升 1 级 |
+| Hand type | Condition | Scoring cards | Base Chips | Base Mult | Per level |
 | --- | --- | --- | --- | --- | --- |
-| 散牌 | 不构成以下任何牌型 | 点数最大的 1 张（同点取位置靠前者） | 5 | 1 | +10 筹码、+1 倍率 |
-| 一对 | 2 张同点 | 这 2 张 | 12 | 2 | +15、+1 |
-| 两对 | 两组不同的对子 | 这 4 张 | 22 | 2 | +20、+1 |
-| 三条 | 3 张同点 | 这 3 张 | 32 | 3 | +20、+2 |
-| 顺子 | 5 张点数连续 | 全部 5 张 | 36 | 4 | +30、+3 |
-| 同印 | 5 张同印记 | 全部 5 张 | 40 | 4 | +15、+2 |
-| 葫芦 | 三条加一对 | 全部 5 张 | 48 | 4 | +25、+2 |
-| 四条 | 4 张同点 | 这 4 张 | 70 | 7 | +30、+3 |
-| 同印顺 | 既是顺子又是同印 | 全部 5 张 | 110 | 8 | +40、+4 |
+| High card | None of the hand types below | The 1 highest-ranked card (on a tie, the one further left) | 5 | 1 | +10 Chips, +1 Mult |
+| Pair | 2 cards of the same rank | These 2 | 12 | 2 | +15, +1 |
+| Two pair | Two pairs of different ranks | These 4 | 22 | 2 | +20, +1 |
+| Three of a kind | 3 cards of the same rank | These 3 | 32 | 3 | +20, +2 |
+| Straight | 5 cards of consecutive rank | All 5 | 36 | 4 | +30, +3 |
+| Flush | 5 cards of the same suit | All 5 | 40 | 4 | +15, +2 |
+| Full house | Three of a kind plus a pair | All 5 | 48 | 4 | +25, +2 |
+| Four of a kind | 4 cards of the same rank | These 4 | 70 | 7 | +30, +3 |
+| Straight flush | Both a Straight and a Flush | All 5 | 110 | 8 | +40, +4 |
 
-- 从上往下取符合条件的最高牌型。
-- 顺子中原火可当 1（原火-2-3-4-5），也可当 14（10-侍从-主教-君主-原火），不能首尾相接（君主-原火-2 不算）。
-- 每种牌型初始 1 级。等级 L 的筹码 = 基础筹码 + (L − 1) × 每级筹码，倍率同理。
+- Take the highest hand type whose condition is met (the lower the row in the table, the higher the type).
+- In a Straight, Origin can count as 1 (Origin-2-3-4-5) or as 14 (10-Page-Bishop-King-Origin), but straights cannot wrap around (King-Origin-2 does not count).
+- Every hand type starts at level 1. At level L, Chips = base Chips + (L − 1) × Chips per level; Mult likewise.
 
-## 6. 清算顺序
+## 6. Settlement order
 
-倍率在内部以百分之一为单位存成整数（倍率 4 存为 400），筹码、倍率、清算值都是 64 位无符号整数，溢出时取上限（饱和运算）。"+N 倍率"表示加 N × 100；"×K 倍率"表示乘以 K（K 以百分之一存储，如 ×1.5 存为 150），结果向下取整。
+Mult is stored internally as an integer in hundredths (Mult 4 is stored as 400). Chips, Mult and Settlement are all 64-bit unsigned integers that saturate at the maximum on overflow (saturating arithmetic). "+N Mult" means add N × 100; "×K Mult" means multiply by K (K stored in hundredths, e.g. ×1.5 is stored as 150), rounding the result down.
 
-一次出牌按以下顺序计算：
+One play is computed in this order:
 
-1. 判定牌型 T 和计分牌。
-2. 筹码 = T 当前等级的筹码；倍率 = T 当前等级的倍率。
-3. 燃烧：本次出牌前每燃烧一次，+3 倍率。
-4. 按位置从左到右，对每张计分牌执行（被"额外触发"的牌连续执行多次）：
-   1. 筹码 + 这张牌的筹码值；
-   2. 这张牌的印封生效；
-   3. 页位从左到右，时机为"计分牌"的卡依次生效。
-5. 页位从左到右，时机为"出牌"的卡依次生效。
-6. 首领规则在其注明的时机生效。
-7. 清算值 = ⌊筹码 × 倍率 / 100⌋，计入本场累计。
+1. Determine the hand type T and the scoring cards.
+2. Chips = Chips of T at its current level; Mult = Mult of T at its current level.
+3. Stoke: +3 Mult for each Stoke made before this play.
+4. For each scoring card, by position from left to right (a card that is "retriggered" runs this several times in a row):
+   1. Chips + this card's chip value;
+   2. this card's Seal takes effect;
+   3. the cards in Page slots with timing "scoring card" take effect, from left to right.
+5. The cards in Page slots with timing "play" take effect, from left to right.
+6. Warden rules take effect at the timing they state.
+7. Settlement = ⌊Chips × Mult / 100⌋, added to this fight's total.
 
-## 7. 余烬
+## 7. Embers
 
-### 7.1 花费
+### 7.1 Spending
 
-| 操作 | 时机 | 费用 | 效果 | 上限 |
+| Action | When | Cost | Effect | Limit |
 | --- | --- | --- | --- | --- |
-| 燃烧 | 出牌前 | 本次出牌的第 1、2、3 次燃烧分别 2、3、4 E | 本次出牌 +3 倍率 | 每次出牌 3 次 |
-| 拨火 | 讨债中 | 3 E | 本场弃牌次数 +1 | 每场 2 次 |
-| 续手 | 讨债中 | 5 E | 本场出牌次数 +1 | 每场 1 次 |
-| 拍卖行 | 拍卖行 | 见第 11 节 | — | — |
-| 欠款清偿 | 出牌次数用完未过关 | 见第 4 节 | — | — |
+| Stoke | Before a play | 2, 3, 4 E for the 1st, 2nd, 3rd Stoke of this play | +3 Mult for this play | 3 per play |
+| Rake | During a fight | 3 E | +1 discard this fight | 2 per fight |
+| Extra hand | During a fight | 5 E | +1 hand this fight | 1 per fight |
+| Auction | At the Auction | See Section 11 | — | — |
+| Shortfall settlement | Hands used up without passing | See Section 4 | — | — |
 
-### 7.2 收入（仅限过关，勉强过关没有）
+### 7.2 Income (only when passed; none when Scraped through)
 
-| 来源 | 数量 |
+| Source | Amount |
 | --- | --- |
-| 过关奖励 | 小讨债人 3、大讨债人 4、首领 6 |
-| 余温 | 每剩 1 次出牌次数 +1 |
-| 利息 | 结算以上两项后，每持有 10 E 再 +1，最多 +3 |
+| Fight reward | Minor Collector 3, Major Collector 4, Warden 6 |
+| Afterglow | +1 per remaining hand |
+| Interest | After the two items above are settled, +1 per 10 E held, at most +3 |
 
-### 7.3 印封带来的收入
+### 7.3 Income from Seals
 
-蜡封牌见第 10.3 节。
+For Wax Seal cards see Section 10.3.
 
-### 7.4 借火与债务
+### 7.4 Borrowing fire and Debt
 
-- 任何支付超过当前余烬时，差额自动借火：余烬记为 0，债务加上差额。借火后债务不能超过 15，否则这次支付失败：若是玩家主动的操作，该操作无效；若是欠款清偿，则熄灭。
-- 每场讨债开始时，若债务 > 0，债务按 ⌈债务 / 5⌉ 增加（利滚利）。
-- 债务的影响（每场开始时判定）：
+- Whenever a payment exceeds your current Embers, the difference is borrowed automatically: Embers become 0 and Debt increases by the difference. Debt after borrowing cannot exceed 15, otherwise the payment fails: if it was an action initiated by the player, that action is invalid; if it was a Shortfall settlement, you are Extinguished.
+- At the start of each fight, if Debt > 0, Debt increases by ⌈Debt / 5⌉ (compound interest). Interest may take Debt above 15; any Debt of 10 or more uses the 10–15 row below.
+- Effects of Debt (checked at the start of each fight):
 
-| 债务 | 影响 |
+| Debt | Effect |
 | --- | --- |
-| 1–4 | 无 |
-| 5–9 | 本场账额 +10% |
-| 10–15 | 本场账额 +25%；开场抽到的手牌中随机 1 张被**污染**，本场计分时筹码值为 0 |
+| 1–4 | None |
+| 5–9 | Due for this fight +10% |
+| 10–15 | Due for this fight +25%; 1 random card of the opening hand is **Polluted** and has chip value 0 when scoring in this fight |
 
-- 在拍卖行可以 1 E 还 1 点债务。
-- 通关时仍有债务，奖励降一级（第 14 节）。
+- At the Auction you can pay off 1 Debt for 1 E.
+- If you clear the run while still in Debt, the reward drops one tier (Section 14).
 
-## 8. 讨债人与账额
+## 8. Collectors and Due
 
-| 夜 | 小讨债人 | 大讨债人 | 首领 |
+| Night | Minor Collector | Major Collector | Warden |
 | --- | --- | --- | --- |
-| 第一夜 | 300 | 450 | 600 · 灯塔执事 |
-| 第二夜 | 1,100 | 1,650 | 2,200 · 黄铜议员 |
-| 第三夜 | 3,500 | 5,250 | 7,000 · 午夜巡察官 |
+| Night 1 | 300 | 450 | 600 · The Lighthouse Deacon |
+| Night 2 | 1,100 | 1,650 | 2,200 · The Brass Councillor |
+| Night 3 | 3,500 | 5,250 | 7,000 · The Midnight Inspector |
 
-| 首领 | 规则 |
+| Warden | Rule |
 | --- | --- |
-| 灯塔执事 | 「碑」印记的牌计分时筹码值为 0，但仍参与牌型 |
-| 黄铜议员 | 每次出牌后、补牌前，手牌中最右边的一张被弃掉（不消耗弃牌次数） |
-| 午夜巡察官 | 每次出牌必须恰好 5 张；燃烧费用每次 +1 |
+| The Lighthouse Deacon (灯塔执事) | Cards of the Stone suit have chip value 0 when scoring, but still count toward the hand type |
+| The Brass Councillor (黄铜议员) | After each play and before drawing, the rightmost card in hand is discarded (does not use a discard and does not count as a discarded card for Ledger of the Dead) |
+| The Midnight Inspector (午夜巡察官) | Every play must be exactly 5 cards (all cards in hand if fewer than 5); each Stoke costs 1 more |
 
-## 9. 账本卡（链上卡代币）
+## 9. Ledger cards (on-chain card tokens)
 
-一种账本卡对应一种 xUDT 代币；开局时持有至少 1 枚，才能把它放进页位（第 14 节）。比赛版 6 种：
+Each kind of Ledger card corresponds to one xUDT token; you can put it in a Page slot only if you hold at least 1 of that token at the start of the run (Section 14). The competition edition has 6 kinds:
 
-| 编号 | 名称 | 秘契 | 稀有度 | 时机 | 效果 |
+| ID | Name | Covenant | Rarity | Timing | Effect |
 | --- | --- | --- | --- | --- | --- |
-| L1 | 星图残页 | 星谕 | 普通 | 出牌 | 牌型为顺子或同印顺：+6 倍率 |
-| L2 | 黄铜齿轮 | 铸律 | 普通 | 计分牌 | 「齿」印记：+20 筹码 |
-| L3 | 守夜血烛 | 血烛 | 普通 | 出牌 | 本局累计燃烧次数 × 1 倍率 |
-| L4 | 亡者账簿 | 葬忆 | 稀有 | 出牌 | 本场每弃掉 1 张牌：+4 筹码 |
-| L5 | 镜中契约 | 镜梦 | 稀有 | 计分牌 | 第一张计分牌额外触发 1 次 |
-| L6 | 空名之页 | 空名 | 传说 | 出牌 | ×2 倍率；本次出牌后支付 1 E |
+| L1 | Star Chart Fragment (星图残页) | Astral | Common | Play | Hand type is Straight or Straight flush: +6 Mult |
+| L2 | Brass Gear (黄铜齿轮) | Forge | Common | Scoring card | Cog suit: +20 Chips |
+| L3 | Vigil Candle (守夜血烛) | Blood | Common | Play | Total Stokes this run × 1 Mult |
+| L4 | Ledger of the Dead (亡者账簿) | Epitaph | Rare | Play | +4 Chips per card discarded this fight |
+| L5 | Mirrored Contract (镜中契约) | Mirror | Rare | Scoring card | The first scoring card is retriggered 1 extra time |
+| L6 | The Nameless Leaf (空名之页) | Nameless | Legendary | Play | ×2 Mult; pay 1 E after this play (if it cannot be paid even by borrowing, the run is Extinguished) |
 
-## 10. 局内卡
+## 10. In-run cards
 
-### 10.1 借页（拍卖行出售，占页位，局后消失）
+### 10.1 Borrowed pages (sold at the Auction, occupy a Page slot, gone after the run)
 
-| 编号 | 名称 | 稀有度 | 价格 | 时机 | 效果 |
+| ID | Name | Rarity | Price | Timing | Effect |
 | --- | --- | --- | --- | --- | --- |
-| B1 | 煤烟账页 | 普通 | 4 | 出牌 | +4 倍率 |
-| B2 | 列车时刻表 | 普通 | 4 | 出牌 | 牌型为两对或葫芦：+30 筹码 |
-| B3 | 典当票 | 普通 | 4 | 出牌 | 本场每剩 1 次弃牌次数：+2 倍率 |
-| B4 | 雾都星图 | 普通 | 5 | 计分牌 | 「星」印记：+3 倍率 |
-| B5 | 烛泪 | 稀有 | 6 | 计分牌 | 「烛」印记：×1.2 倍率 |
-| B6 | 机械义眼 | 稀有 | 6 | 计分牌 | 主教或君主：+15 筹码、+2 倍率 |
-| B7 | 墓园铃 | 稀有 | 6 | 出牌 | 打出 5 张牌时：×1.5 倍率 |
-| B8 | 午夜契据 | 稀有 | 7 | 出牌 | 当前每持有 5 E：+1 倍率 |
+| B1 | Soot-Stained Folio (煤烟账页) | Common | 4 | Play | +4 Mult |
+| B2 | Railway Timetable (列车时刻表) | Common | 4 | Play | Hand type is Two pair or Full house: +30 Chips |
+| B3 | Pawn Ticket (典当票) | Common | 4 | Play | +2 Mult per discard remaining this fight |
+| B4 | Fog City Star Chart (雾都星图) | Common | 5 | Scoring card | Star suit: +3 Mult |
+| B5 | Candle Tears (烛泪) | Rare | 6 | Scoring card | Candle suit: ×1.2 Mult |
+| B6 | Clockwork Eye (机械义眼) | Rare | 6 | Scoring card | Bishop or King: +15 Chips, +2 Mult |
+| B7 | Graveyard Bell (墓园铃) | Rare | 6 | Play | When 5 cards are played: ×1.5 Mult |
+| B8 | Midnight Deed (午夜契据) | Rare | 7 | Play | +1 Mult per 5 E currently held |
 
-### 10.2 秘术（一次性，最多同时持有 2 张）
+### 10.2 Arcana (single-use, at most 2 held at a time)
 
-| 编号 | 名称 | 价格 | 使用时机 | 效果 |
+| ID | Name | Price | When usable | Effect |
 | --- | --- | --- | --- | --- |
-| A1 | 星图 | 3 | 任意 | 指定一种牌型升 1 级 |
-| A2 | 改印 | 3 | 讨债中 | 至多 2 张手牌改为指定印记 |
-| A3 | 焚页 | 3 | 讨债中 | 至多 2 张手牌从牌组中永久移除 |
-| A4 | 回响 | 4 | 讨债中 | 复制 1 张手牌（含印封）加入牌组，本场不进牌库 |
-| A5 | 铸印 | 4 | 讨债中 | 给 1 张手牌加上随机印封（覆盖原有） |
-| A6 | 清偿令 | 3 | 任意 | 债务 −3（不低于 0） |
+| A1 | Star Chart (星图) | 3 | Any time | Level up one chosen hand type by 1 |
+| A2 | Turned Mark (改印) | 3 | During a fight | Change up to 2 cards in hand to a chosen suit |
+| A3 | Pyre (焚页) | 3 | During a fight | Permanently remove up to 2 cards in hand from the deck; no cards are drawn to replace them |
+| A4 | Echo (回响) | 4 | During a fight | Copy 1 card in hand (including its Seal) into the deck; the copy does not enter the draw pile this fight |
+| A5 | Seal Forge (铸印) | 4 | During a fight | Give 1 card in hand a random Seal (replacing any existing one) |
+| A6 | Writ of Discharge (清偿令) | 3 | Any time | Debt −3 (not below 0) |
 
-### 10.3 印封
+### 10.3 Seals
 
-| 印封 | 效果 |
+| Seal | Effect |
 | --- | --- |
-| 余烬印 | 计分时 +4 倍率 |
-| 铜铸印 | 计分时 +30 筹码 |
-| 玻璃印 | 计分时 ×1.5 倍率；本次清算后有 1/4 概率碎裂，从牌组中移除 |
-| 蜡封 | 本场结束时仍在手牌中：每张 +1 E（勉强过关也给） |
+| Ember Seal (余烬印) | +4 Mult when scoring |
+| Copper Seal (铜铸印) | +30 Chips when scoring |
+| Glass Seal (玻璃印) | ×1.5 Mult when scoring; after this Settlement, 1/4 chance to shatter and be removed from the deck |
+| Wax Seal (蜡封) | Still in hand when the fight ends: +1 E per card (also paid on Scraped through) |
 
-## 11. 午夜拍卖行
+## 11. Midnight Auction
 
-- 每次进入生成 4 件货：2 件借页、2 件秘术。稀有度按普通 70%、稀有 30% 抽取（第 12 节的"拍卖行"随机流）。
-- 刷新：2 E，同一次拜访内每刷新一次价格 +1。
-- 出售借页：按买入价的一半（向下取整）退还余烬。账本卡在局内不能出售。
-- 可以在这里还债、调整页位顺序。
-- 页位已满时不能买借页；秘术已有 2 张时不能买秘术。
+- Each visit generates 4 lots: 2 Borrowed pages and 2 Arcana. For each page, rarity is drawn as Common 70%, Rare 30%, then one of the four pages of that rarity uniformly; each Arcana is drawn uniformly from all six. Duplicates are allowed. All draws come from the "auction" random stream of Section 12, index = fight number (0–8) × 64 + rerolls so far in this visit.
+- Reroll: 2 E; the price rises by 1 for each reroll within the same visit.
+- Selling a Borrowed page refunds half its purchase price in Embers (rounded down). Ledger cards cannot be sold during a run.
+- You can pay off Debt and reorder Page slots here.
+- You cannot buy a Borrowed page when the Page slots are full, nor an Arcana when you already hold 2.
 
-## 12. 随机数
+## 12. Randomness
 
-- **局种子**（32 字节）：开局交易所在区块的区块哈希，与对局 Cell 的 out point 拼接后，做 blake2b-256（个性化串 `ckb-default-hash`）。
-- **子随机流**：种子 = blake2b-256(局种子 ‖ 标签 ‖ 序号的 4 字节小端)。标签：`shuffle`（序号为第几场）、`auction`（第几次拜访、第几次刷新）、`seal`、`glass`、`pollute`。每个子流各自计数，互不影响。
-- **生成器**：xoshiro256**，用子流种子的 32 字节按小端拆成 4 个 u64 作为初始状态。
-- **取 [0, n) 的整数**：取 x = next()，r = x mod n；若 x − r > 2⁶⁴ − n 则重取，否则返回 r（拒绝采样，避免偏差）。
-- **洗牌**：Fisher–Yates，从最后一位往前，第 i 位与 [0, i] 中随机一位交换。
-- **概率判定**：1/4 概率即取 [0, 4) 的整数等于 0。
+- **Run seed** (32 bytes): the block hash of the block containing the run-opening transaction, concatenated with the out point of the run Cell, hashed with blake2b-256 (personalization `ckb-default-hash`).
+- **Sub-streams**: seed = blake2b-256(run seed ‖ label ‖ index as 4 bytes little-endian). Labels: `shuffle` (index = fight number), `auction` (visit number, reroll number), `seal`, `glass`, `pollute`. Each sub-stream keeps its own counter and does not affect the others.
+- **Generator**: xoshiro256**, with initial state the 32 bytes of the sub-stream seed split little-endian into 4 u64s.
+- **Integer in [0, n)**: take x = next(), r = x mod n; if x − r > 2⁶⁴ − n, draw again, otherwise return r (rejection sampling, to avoid bias).
+- **Shuffle**: Fisher–Yates, from the last position backward; position i is swapped with a random position in [0, i].
+- **Probability checks**: a 1/4 chance means an integer drawn from [0, 4) equals 0.
 
-## 13. 磁带
+## 13. Tape
 
-磁带 = 头部 + 操作序列，二进制编码。
+Tape = header + action sequence, binary-encoded.
 
-**头部**：规则版本（1 字节）、规则集哈希（32 字节）、局种子来源（区块哈希 32 字节 + out point 36 字节）、开局账本卡（数量 1 字节 + 每张 1 字节编号）。
+**Header**: rules version (1 byte), ruleset hash (32 bytes), run seed source (block hash 32 bytes + out point 36 bytes), starting Ledger cards (count 1 byte + a 1-byte ID each). For now the ruleset hash is BLAKE2b-256 of `embers-rules` followed by the version byte; it will become the hash of the content tables.
 
-**操作**：
+**Actions**:
 
-| 编码 | 操作 | 参数 |
+| Code | Action | Parameters |
 | --- | --- | --- |
-| 0x01 | 出牌 | 手牌位置掩码（1 字节） |
-| 0x02 | 弃牌 | 手牌位置掩码 |
-| 0x03 | 燃烧 | — |
-| 0x04 | 拨火 | — |
-| 0x05 | 续手 | — |
-| 0x06 | 使用秘术 | 秘术位置（1 字节）、目标掩码或参数（1 字节） |
-| 0x10 | 购买 | 货位（1 字节） |
-| 0x11 | 出售借页 | 页位（1 字节） |
-| 0x12 | 刷新 | — |
-| 0x13 | 调整页位 | 从、到（各 1 字节） |
-| 0x14 | 还债 | 数量（1 字节） |
-| 0x15 | 离开拍卖行 | — |
-| 0x30 | 放弃 | — |
+| 0x01 | Play | Hand position mask (1 byte) |
+| 0x02 | Discard | Hand position mask |
+| 0x03 | Stoke | — |
+| 0x04 | Rake | — |
+| 0x05 | Extra hand | — |
+| 0x06 | Use Arcana | Arcana slot, target mask, parameter (1 byte each) |
+| 0x10 | Buy | Lot slot (1 byte) |
+| 0x11 | Sell Borrowed page | Page slot (1 byte) |
+| 0x12 | Reroll | — |
+| 0x13 | Reorder Page slots | From, to (1 byte each) |
+| 0x14 | Pay off Debt | Amount (1 byte) |
+| 0x15 | Leave the Auction | — |
+| 0x30 | Abandon | — |
 
-- 任何不合法的操作（时机不对、费用不够且不能借火、参数越界）都使整盘磁带**无效**，而不是被忽略。
-- **结果**：状态（通关、熄灭、放弃）、通过场数、剩余余烬、债务、累计清算值、终局状态哈希（32 字节）。同一盘磁带在浏览器、模拟器和链上必须得到完全相同的结果。
+- Any illegal action (wrong timing, cost not affordable and cannot borrow, parameter out of range) makes the whole tape **invalid**; it is not ignored.
+- **Result**: status (Cleared, Extinguished, Abandoned), fights passed, remaining Embers, Debt, accumulated Settlement, final state hash (32 bytes). The same tape must produce exactly the same result in the browser, the simulator and on chain.
 
-## 14. 与链上的约定（规则侧）
+## 14. On-chain conventions (rules side)
 
-- **账本卡归属**：开局账本卡必须是玩家在开局交易中实际持有的卡代币；验证脚本按开局交易引用的 Cell 核对。
-- **开局委托的奖励档位**（委托在开局时写入对局 Cell）：
+- **Ledger card ownership**: the starting Ledger cards must be card tokens the player actually holds in the run-opening transaction; the verification script checks them against the Cells referenced by the run-opening transaction.
+- **Reward tiers of the run commission** (the commission is written into the run Cell when the run starts):
 
-| 结果 | 奖励 |
+| Result | Reward |
 | --- | --- |
-| 通关且无债务 | 全额 |
-| 通关但有债务 | 降一级 |
-| 未通关 | 每通过 1 夜，按委托写明的分夜奖励 |
+| Cleared with no Debt | Full |
+| Cleared with Debt | One tier lower |
+| Not cleared | For each Night passed, the per-Night reward stated in the commission |
 
-- **同种子对决**：双方使用同一个局种子，各自带自己的账本卡。先比是否通关，再比累计清算值，再比剩余余烬；仍相同则平局，赌注各自退回。
-- 磁带头部的规则集哈希与验证脚本内置的不一致，验证直接失败。
+- **Same-seed duel**: both sides use the same run seed, each with their own Ledger cards. Compare first whether the run was cleared, then accumulated Settlement, then remaining Embers; if still equal, it is a draw and each side's stake is returned.
+- If the ruleset hash in the tape header does not match the one built into the verification script, verification fails immediately.
 
-## 15. 平衡与测试
+## 15. Balance and testing
 
-**模拟机器人**：随机、贪心（每步选清算值最高的出牌）、贪心加燃烧（缺口大时燃烧）。
+**Simulation bots**: random; greedy (each step plays the hand with the highest Settlement); greedy with Stoke (Stokes when the gap is large).
 
-**初始平衡目标**：
+**Initial balance targets**:
 
-| 指标 | 目标 |
+| Metric | Target |
 | --- | --- |
-| 贪心机器人、不带账本卡的通关率 | 35–55% |
-| 带 3 张账本卡的通关率提升 | +15–25 个百分点 |
-| 每局操作数 | 60–90 |
-| 一局时长（人类） | 15–20 分钟 |
+| Clear rate of the greedy bot without Ledger cards | 35–55% |
+| Clear-rate gain with 3 Ledger cards | +15–25 percentage points |
+| Actions per run | 60–90 |
+| Length of a run (human) | 15–20 minutes |
 
-**测试**：
-- 黄金磁带：固定磁带的结果必须逐字节不变；
-- 随机操作序列：不崩溃，不合法操作一律判磁带无效；
-- 三端一致：本机、WebAssembly、RISC-V（CKB-VM）对同一批磁带的结果完全相同；
-- 链上计算量：记录最坏情况的 cycles。
+**Tests**:
+- Golden tapes: the result of a fixed tape must stay byte-for-byte identical;
+- Random action sequences: no crashes, and every illegal action makes the tape invalid;
+- Three-way consistency: native, WebAssembly and RISC-V (CKB-VM) give exactly the same results on the same batch of tapes;
+- On-chain cost: record the worst-case cycles.
 
-## 16. 比赛版不做
+## 16. Not in the competition edition
 
-GDD 中的清明系统、晋升与仪式、随机事件、第二章以后的章节、其余四条秘契的专属玩法。债务只保留第 7.4 节的基础版。
+From the GDD: the Clarity system, promotion and rituals, random events, chapters from Chapter 2 onward, and the dedicated mechanics of the remaining four covenants. Debt keeps only the basic version in Section 7.4.
+
+## 17. Changes
+
+**v0.2** (2026-12-10), from implementing the engine:
+- A fight also ends, going to Shortfall settlement, when nothing is left to play (hand and draw pile both empty), so a run can never get stuck (Section 4).
+- Cards are drawn from the front of the shuffled draw pile (Section 4).
+- Debt interest may exceed 15 (Section 7.4).
+- The Brass Councillor's forced discard does not count for Ledger of the Dead; the Midnight Inspector requires all cards in hand when fewer than 5 remain; failing to pay for The Nameless Leaf extinguishes the run; Pyre does not draw replacements (Sections 8, 9, 10).
+- How the auction draws its lots and which random index it uses (Section 11).
+- The Use Arcana action carries three parameter bytes; the interim ruleset hash (Section 13).
+

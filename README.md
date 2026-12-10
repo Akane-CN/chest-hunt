@@ -1,52 +1,54 @@
-# 宝箱猎人 · Chest Hunt
+English | [中文](README.zh-CN.md)
 
-> **项目更名：余烬（Embers）。** 这个仓库原名 chest-hunt。"宝箱猎人"验证了底层机制：新玩家不需要任何准备就能收到 Fiber 付款，没人领的钱自动退回。正式参赛作品是基于同一机制的卡牌构筑游戏《余烬》，规则见 [docs/RULES.md](docs/RULES.md)。下文是宝箱猎人阶段的说明，保留作为原理演示。
+# Chest Hunt
 
-**官方往你手里塞一个待开启的宝箱：你什么都不用准备，没有 CKB、没有 Fiber 通道，打开就能真实到账；不打开，宝箱到期自己飞回官方宝库。**
+> **The project has been renamed Embers (余烬).** This repository was originally called chest-hunt. "Chest Hunt" validated the underlying mechanism: a new player can receive a Fiber payment without any preparation, and money nobody claims is refunded automatically. The actual competition entry is the deck-building game *Embers*, built on the same mechanism; see [docs/RULES.md](docs/RULES.md) for its rules. The rest of this page describes the Chest Hunt stage and is kept as a demonstration of the mechanism.
 
-一个跑在 CKB 测试网上的寻宝游戏，用来展示 [Fiber Network](https://github.com/nervosnetwork/fiber) 的一项能力：**给一个毫无准备的新人付款，没人领的钱自动原路退回，中间没有人托管。**
+**The official side slips an unopened chest into your hands: you need nothing in advance, no CKB and no Fiber channel, and opening it pays you for real; leave it unopened and the chest flies back to the official treasury when it expires.**
 
-> 只用 CKB 测试网，代币没有任何价值。不是空投，不能赚钱。
+A treasure hunt running on the CKB testnet that shows one capability of [Fiber Network](https://github.com/nervosnetwork/fiber): **paying a newcomer who has prepared nothing, with unclaimed money automatically refunded along the original path, and no custodian in between.**
 
-## 先看一看
+> Testnet CKB only; the tokens have no value. This is not an airdrop and you cannot earn money from it.
 
-[**3 分钟录屏**](reports/demo/chest-hunt-demo.mp4)：一个什么都没准备的新玩家打开一个宝箱、放着另一个不管、看它飞回官方宝库。全程在 CKB 测试网上用真实的 Fiber 节点完成，底部黄色一行是官方宝库通道的实时读数。为了录屏，倒计时被缩短到 7 分钟，等待部分快进了 20 倍。
+## Take a look
 
-![录屏分镜](reports/demo/storyboard.png)
+[**3-minute recording**](reports/demo/chest-hunt-demo.mp4): a new player with nothing prepared opens one chest, leaves another alone, and watches it fly back to the official treasury. Everything runs on the CKB testnet with real Fiber nodes; the yellow line at the bottom is a live readout of the treasury channel. For the recording the countdown was shortened to 7 minutes, and the waiting parts are sped up 20×.
 
-## 状态
+![Storyboard of the recording](reports/demo/storyboard.png)
 
-线上黑客松作品，2026-12-15 截止，采用 build in public 的方式开发。
+## Status
 
-- [x] 第 1 天：Fiber 节点、链上领取、到期退回在测试网上跑通；最小的"找到宝箱 → 官方付款 → 网页开箱"跑通（[开发日志](docs/devlog/2026-12-08.md)）
-- [x] 第 2 天：fiber-claim-cell 可从 GitHub 安装；第一版玩家页面，输入宝箱码、点开箱都在真实页面上跑通（[开发日志](docs/devlog/2026-12-09.md)）
-- [x] 第 3 天：完整体验录屏（开箱、飞回）（[开发日志](docs/devlog/2026-12-10.md)）
-- [ ] 三类宝箱、邀请、全站动态、排行榜、数据页
-- [ ] 公开体验网址
+An online hackathon entry, deadline 2026-12-15, developed in public.
 
-需求与计划见 [docs/PRD.md](docs/PRD.md)。
+- [x] Day 1: Fiber nodes, on-chain claim and refund on expiry working on testnet; a minimal "find a chest → official payment → open it on the web page" working ([devlog](docs/devlog/2026-12-08.md))
+- [x] Day 2: fiber-claim-cell installable from GitHub; first player page, with entering a chest code and clicking Open both working on the real page ([devlog](docs/devlog/2026-12-09.md))
+- [x] Day 3: recording of the full experience (opening, flying back) ([devlog](docs/devlog/2026-12-10.md))
+- [ ] Three kinds of chests, invitations, site-wide feed, leaderboard, data page
+- [ ] Public URL to try it
 
-## 怎么做到的
+Requirements and plan: [docs/PRD.md](docs/PRD.md).
 
-1. 玩家打开网页，浏览器本地生成一个钱包，签一次名，向 LSP 注册收款能力。
-2. 玩家找到宝箱码，游戏服务向 LSP 要一张发给他的 **hold invoice**，官方宝库节点付款。钱被锁在通道里，还没真正交出去。
-3. 玩家没有通道，LSP 把这笔钱锁进链上的 **claim cell**，只有该玩家能领。
-4. 开箱：玩家页面在链上提交领取交易，不需要签名，也不需要玩家持有 CKB。领取时公开的原像让 LSP 向宝库结算。
-5. 没人开：claim cell 到期退回 LSP，LSP 取消 invoice，官方宝库的付款原路退回。
+## How it works
 
-## 复用与新做
+1. The player opens the web page; the browser generates a wallet locally, signs once, and registers with the LSP to be able to receive payments.
+2. The player finds a chest code; the game service asks the LSP for a **hold invoice** addressed to that player, and the treasury node pays it. The money is locked in the channel and not yet actually handed over.
+3. The player has no channel, so the LSP locks the money into an on-chain **claim cell** that only that player can claim.
+4. Opening: the player page submits a claim transaction on chain, with no signature and without the player holding any CKB. The preimage revealed by the claim lets the LSP settle with the treasury.
+5. Nobody opens it: the claim cell expires back to the LSP, the LSP cancels the invoice, and the treasury's payment is refunded along the original path.
 
-| 部分 | 来源 |
+## Reused vs. new
+
+| Part | Source |
 | --- | --- |
-| claim cell 锁脚本、LSP 模块、领取与校验逻辑、测试网节点脚本 | npm 依赖 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell)，直接从 GitHub 安装并固定提交（见 [package.json](package.json)） |
-| 游戏服务（宝箱、兑换，并托管玩家页面） | 本仓库 [server/](server/)，比赛期间新做 |
-| 玩家页面（本地钱包、输入宝箱码、开箱） | 本仓库 [web/](web/)，比赛期间新做 |
-| 端到端脚本、通道容量测试 | 本仓库 [scripts/](scripts/)，比赛期间新做 |
-| 宝箱界面、三类宝箱、邀请、数据页 | 比赛期间新做（进行中） |
+| Claim cell lock script, LSP module, claim and verification logic, testnet node scripts | npm dependency [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell), installed directly from GitHub at a pinned commit (see [package.json](package.json)) |
+| Game service (chests, redemption, and hosting the player page) | This repository, [server/](server/), new during the competition |
+| Player page (local wallet, entering chest codes, opening chests) | This repository, [web/](web/), new during the competition |
+| End-to-end scripts, channel capacity test | This repository, [scripts/](scripts/), new during the competition |
+| Chest UI, three kinds of chests, invitations, data page | New during the competition (in progress) |
 
-## 本地运行
+## Run locally
 
-需要：Node.js 22、Rust（编译 Fiber 节点）、全局可用的 Playwright Chromium、一个有测试网 CKB 的私钥（[水龙头](https://faucet.nervos.org)，首次运行约需 3,000 CKB）。
+Requirements: Node.js 22, Rust (to build the Fiber node), Playwright Chromium available globally, and a private key holding testnet CKB ([faucet](https://faucet.nervos.org); the first run needs about 3,000 CKB).
 
 ```bash
 git clone https://github.com/Akane-CN/embers
@@ -56,27 +58,27 @@ git clone https://github.com/Akane-CN/embers
 cd embers && npm install
 ```
 
-`npm install` 会从 GitHub 安装 fiber-claim-cell 并当场编译。
+`npm install` installs fiber-claim-cell from GitHub and builds it on the spot.
 
-编译 Fiber 节点（v0.10.1）：
+Build the Fiber node (v0.10.1):
 
 ```bash
 git clone --branch v0.10.1 https://github.com/nervosnetwork/fiber && (cd fiber && cargo build --release -p fiber-bin)
 ```
 
-跑端到端：
+Run end to end:
 
 ```bash
 TESTNET_PRIVATE_KEY=0x... NODE_USE_ENV_PROXY=1 FNN_BIN=/path/to/fiber/target/release/fnn FNN_CONFIG_TEMPLATE=/path/to/fiber/config/testnet/config.yml npm run e2e:local
 ```
 
-脚本会在本机起 Fiber 节点、在测试网开通道（状态保存在 `FIBER_E2E_DIR`，默认 `/home/user/.fiber-e2e`，之后复用），然后构建玩家页面，用无头浏览器扮演一个全新玩家：输入宝箱码、等宝箱就绪、点开箱，报告写到 `reports/e2e-local.json`。`NODE_USE_ENV_PROXY=1` 只在需要经代理上网的环境里用到。
+The script starts Fiber nodes on the local machine and opens channels on testnet (state is kept in `FIBER_E2E_DIR`, default `/home/user/.fiber-e2e`, and reused afterwards), then builds the player page and uses a headless browser to play a brand-new player: enter a chest code, wait for the chest to be ready, click Open. The report is written to `reports/e2e-local.json`. `NODE_USE_ENV_PROXY=1` is only needed in environments that reach the internet through a proxy.
 
-## 边界
+## Limitations
 
-- 只用测试网；fiber-claim-cell 的锁脚本和 LSP 模块只做过内部评审，没有第三方审计，不要用于主网。
-- 比赛中官方宝库和 LSP 都由我们运行，只为演示。真实场景里 LSP 应由 Fiber 官方的 hosted LSP 或其他运营方提供。
+- Testnet only; the fiber-claim-cell lock script and LSP module have only had an internal review, with no third-party audit. Do not use them on mainnet.
+- During the competition both the official treasury and the LSP are run by us, for demonstration only. In a real deployment the LSP should be provided by Fiber's official hosted LSP or another operator.
 
-## 许可
+## License
 
-[Apache License 2.0](LICENSE)。
+[Apache License 2.0](LICENSE).

@@ -1,0 +1,275 @@
+use alloc::vec;
+use alloc::vec::Vec;
+
+use crate::cards::*;
+use crate::content::*;
+use crate::rng::Rng;
+use crate::run::*;
+use crate::tape::*;
+
+fn c(suit: u8, rank: u8) -> Card {
+    Card { id: (suit as u16) * 13 + (rank as u16 - 2), suit, rank, seal: SEAL_NONE }
+}
+
+#[test]
+fn rng_is_deterministic_and_streams_differ() {
+    let seed = [7u8; 32];
+    let a: Vec<u64> = (0..4).map({
+        let mut r = Rng::stream(&seed, b"shuffle", 0);
+        move |_| r.next_u64()
+    }).collect();
+    let b: Vec<u64> = (0..4).map({
+        let mut r = Rng::stream(&seed, b"shuffle", 0);
+        move |_| r.next_u64()
+    }).collect();
+    let mut other = Rng::stream(&seed, b"shuffle", 1);
+    assert_eq!(a, b);
+    assert_ne!(a[0], other.next_u64());
+    let mut r = Rng::from_seed(&seed);
+    for n in 1..50u64 {
+        assert!(r.below(n) < n);
+    }
+}
+
+#[test]
+fn hand_types() {
+    let cases: Vec<(Vec<Card>, HandType, Vec<usize>)> = vec![
+        (vec![c(0, 9)], HandType::HighCard, vec![0]),
+        (vec![c(0, 9), c(1, 14), c(2, 3)], HandType::HighCard, vec![1]),
+        (vec![c(0, 7), c(1, 7), c(2, 3)], HandType::Pair, vec![0, 1]),
+        (vec![c(0, 7), c(1, 7), c(2, 3), c(3, 3), c(0, 12)], HandType::TwoPair, vec![0, 1, 2, 3]),
+        (vec![c(0, 7), c(1, 7), c(2, 7)], HandType::Three, vec![0, 1, 2]),
+        (vec![c(0, 14), c(1, 2), c(2, 3), c(3, 4), c(0, 5)], HandType::Straight, vec![0, 1, 2, 3, 4]),
+        (vec![c(0, 10), c(1, 11), c(2, 12), c(3, 13), c(0, 14)], HandType::Straight, vec![0, 1, 2, 3, 4]),
+        (vec![c(0, 13), c(1, 14), c(2, 2), c(3, 3), c(0, 4)], HandType::HighCard, vec![1]),
+        (vec![c(2, 2), c(2, 9), c(2, 4), c(2, 12), c(2, 6)], HandType::Flush, vec![0, 1, 2, 3, 4]),
+        (vec![c(0, 9), c(1, 9), c(2, 9), c(3, 4), c(0, 4)], HandType::FullHouse, vec![0, 1, 2, 3, 4]),
+        (vec![c(0, 9), c(1, 9), c(2, 9), c(3, 9), c(0, 4)], HandType::Four, vec![0, 1, 2, 3]),
+        (vec![c(3, 5), c(3, 6), c(3, 7), c(3, 8), c(3, 9)], HandType::StraightFlush, vec![0, 1, 2, 3, 4]),
+    ];
+    for (cards, want, scoring) in cases {
+        assert_eq!(evaluate(&cards), (want, scoring), "{cards:?}");
+    }
+}
+
+/// A run whose hand is exactly `cards` (taken from the deck by suit and rank).
+fn run_with_hand(loadout: &[u8], cards: &[(u8, u8)]) -> Run {
+    let mut run = Run::new([1u8; 32], loadout, true).unwrap();
+    run.hand = cards
+        .iter()
+        .map(|&(s, r)| run.deck.iter().find(|c| c.suit == s && c.rank == r).unwrap().id)
+        .collect();
+    run.take_events();
+    run
+}
+
+fn last_score(run: &mut Run) -> (HandType, u64, u64, u64) {
+    run.take_events()
+        .into_iter()
+        .rev()
+        .find_map(|e| match e {
+            Event::HandScored { hand, chips, mult, settlement, .. } => Some((hand, chips, mult, settlement)),
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn scoring_a_pair() {
+    // Pair of 7s: 12 + 7 + 7 = 26 chips, mult 2 → 52.
+    let mut run = run_with_hand(&[], &[(0, 7), (1, 7), (2, 3)]);
+    run.apply(Action::Play(0b011)).unwrap();
+    assert_eq!(last_score(&mut run), (HandType::Pair, 26, 200, 52));
+}
+
+#[test]
+fn stoking_costs_embers_and_adds_mult() {
+    let mut run = run_with_hand(&[], &[(0, 7), (1, 7)]);
+    run.apply(Action::Stoke).unwrap();
+    run.apply(Action::Stoke).unwrap();
+    assert_eq!(run.embers, START_EMBERS - 2 - 3);
+    run.apply(Action::Play(0b11)).unwrap();
+    assert_eq!(last_score(&mut run), (HandType::Pair, 26, 800, 208));
+}
+
+#[test]
+fn pages_fire_left_to_right() {
+    // Brass Cog (+20 chips per Cog card) then Nameless (x2 mult, pay 1 ember).
+    let mut run = run_with_hand(&[L_BRASS_COG, L_NAMELESS], &[(COG, 9), (STAR, 9)]);
+    run.apply(Action::Play(0b11)).unwrap();
+    // Pair of 9s: 12 + 9 + 20 (cog) + 9 = 50 chips; mult 2 x2 = 4 → 200.
+    assert_eq!(last_score(&mut run), (HandType::Pair, 50, 400, 200));
+    assert_eq!(run.embers, START_EMBERS - 1);
+}
+
+#[test]
+fn clearing_a_fight_pays_rewards() {
+    let mut run = run_with_hand(&[], &[(0, 7), (1, 7)]);
+    run.due = 10;
+    run.apply(Action::Play(0b11)).unwrap();
+    assert_eq!(run.phase, Phase::Auction);
+    // 25 + 3 (minor) + 3 (hands left) = 31, interest +3 = 34.
+    assert_eq!(run.embers, 34);
+    assert_eq!(run.fights_passed, 1);
+}
+
+#[test]
+fn shortfall_is_paid_in_embers() {
+    let mut run = run_with_hand(&[], &[(0, 7), (1, 7)]);
+    run.hands_left = 1;
+    // 52 of 300: short 248 → ceil(248 * 20 / 300) = 17 embers.
+    run.apply(Action::Play(0b11)).unwrap();
+    assert_eq!(run.phase, Phase::Auction);
+    assert_eq!(run.embers, START_EMBERS - 17);
+}
+
+#[test]
+fn borrowing_has_a_limit() {
+    let mut run = run_with_hand(&[], &[(0, 7), (1, 7)]);
+    run.embers = 0;
+    run.debt = 14;
+    assert_eq!(run.apply(Action::Rake), Err(Error::CannotAfford));
+    assert_eq!((run.embers, run.debt, run.discards_left), (0, 14, BASE_DISCARDS));
+    run.debt = 12;
+    run.apply(Action::Rake).unwrap();
+    assert_eq!((run.embers, run.debt), (0, 15));
+}
+
+#[test]
+fn illegal_actions_are_refused() {
+    let mut run = Run::new([3u8; 32], &[], false).unwrap();
+    assert_eq!(run.apply(Action::Play(0)), Err(Error::BadSelection));
+    assert_eq!(run.apply(Action::Play(0b11_1111)), Err(Error::BadSelection));
+    assert_eq!(run.apply(Action::Buy(0)), Err(Error::WrongPhase));
+    assert_eq!(Run::new([0; 32], &[0, 0], false).err(), Some(Error::BadLoadout));
+    assert_eq!(Run::new([0; 32], &[6], false).err(), Some(Error::BadLoadout));
+}
+
+/// Plays a run with a simple deterministic policy; returns the tape.
+fn bot_tape(seed_byte: u8, loadout: &[u8]) -> Tape {
+    let block_hash = [seed_byte; 32];
+    let out_point = [seed_byte.wrapping_add(1); 36];
+    let mut tape = Tape {
+        version: RULES_VERSION,
+        ruleset: ruleset_hash(),
+        block_hash,
+        out_point,
+        loadout: loadout.to_vec(),
+        actions: Vec::new(),
+    };
+    let mut run = Run::new(tape.seed(), loadout, false).unwrap();
+    let mut rng = Rng::from_seed(&[seed_byte; 32]);
+    let mut steps = 0;
+    while run.status.is_none() && steps < 2_000 {
+        steps += 1;
+        let a = match run.phase {
+            Phase::Fight => {
+                // Play the best-scoring subset of up to five cards, by brute force.
+                let n = run.hand.len();
+                let mut best = (0u64, 1u8);
+                let need = if run.fight == 8 { core::cmp::min(5, n) as u32 } else { 0 };
+                for m in 1u16..(1 << n) {
+                    if m.count_ones() > 5 || (need > 0 && m.count_ones() != need) {
+                        continue;
+                    }
+                    let cards: Vec<Card> = (0..n).filter(|i| m & (1 << i) != 0).map(|i| *run.card(run.hand[i]).unwrap()).collect();
+                    let (t, s) = evaluate(&cards);
+                    let (bc, bm) = hand_base(t, run.hand_levels[t as usize]);
+                    let chips: u64 = bc + s.iter().map(|&i| cards[i].chip_value()).sum::<u64>();
+                    if chips * bm > best.0 {
+                        best = (chips * bm, m as u8);
+                    }
+                }
+                if rng.below(4) == 0 && run.embers > 6 {
+                    Action::Stoke
+                } else {
+                    Action::Play(best.1)
+                }
+            }
+            Phase::Auction => match rng.below(5) {
+                0 => Action::Buy(rng.below(4) as u8),
+                1 if !run.arcana.is_empty() => Action::UseArcana { slot: 0, mask: 0, param: 1 },
+                _ => Action::LeaveAuction,
+            },
+            Phase::Ended => break,
+        };
+        if run.apply(a).is_ok() {
+            tape.actions.push(a);
+        }
+    }
+    assert!(run.status.is_some(), "bot did not finish");
+    tape
+}
+
+#[test]
+fn tapes_replay_to_the_same_result() {
+    for s in 0..20u8 {
+        let loadout: &[u8] = match s % 3 {
+            0 => &[],
+            1 => &[L_STAR_CHART, L_BRASS_COG],
+            _ => &[L_MIRROR_WRIT, L_NAMELESS, L_VIGIL_CANDLE],
+        };
+        let tape = bot_tape(s, loadout);
+        let bytes = tape.encode();
+        let decoded = Tape::decode(&bytes).unwrap();
+        assert_eq!(decoded, tape);
+        let a = replay(&decoded).unwrap();
+        let b = replay(&tape).unwrap();
+        assert_eq!(a, b);
+    }
+}
+
+#[test]
+fn tampered_tapes_fail() {
+    let tape = bot_tape(42, &[]);
+    let mut extra = tape.clone();
+    extra.actions.push(Action::Play(1));
+    assert_eq!(replay(&extra), Err(TapeError::TrailingActions));
+    let mut short = tape.clone();
+    short.actions.pop();
+    assert_eq!(replay(&short), Err(TapeError::Unfinished));
+    let mut other_rules = tape.clone();
+    other_rules.ruleset[0] ^= 1;
+    assert_eq!(replay(&other_rules), Err(TapeError::WrongRuleset));
+}
+
+#[test]
+fn random_actions_never_panic() {
+    for s in 0..200u32 {
+        let mut seed = [0u8; 32];
+        seed[..4].copy_from_slice(&s.to_le_bytes());
+        let mut run = Run::new(seed, &[(s % 6) as u8], false).unwrap();
+        let mut rng = Rng::from_seed(&seed);
+        for _ in 0..3_000 {
+            if run.status.is_some() {
+                break;
+            }
+            let a = match rng.below(13) {
+                0 => Action::Play(rng.below(256) as u8),
+                1 => Action::Discard(rng.below(256) as u8),
+                2 => Action::Stoke,
+                3 => Action::Rake,
+                4 => Action::ExtraHand,
+                5 => Action::UseArcana { slot: rng.below(3) as u8, mask: rng.below(256) as u8, param: rng.below(10) as u8 },
+                6 => Action::Buy(rng.below(5) as u8),
+                7 => Action::Sell(rng.below(6) as u8),
+                8 => Action::Reroll,
+                9 => Action::Reorder { from: rng.below(6) as u8, to: rng.below(6) as u8 },
+                10 => Action::Repay(rng.below(20) as u8),
+                11 => Action::LeaveAuction,
+                _ => Action::Play(rng.below(256) as u8),
+            };
+            let _ = run.apply(a);
+        }
+    }
+}
+
+#[test]
+fn an_empty_hand_and_pile_ends_the_fight() {
+    let mut run = run_with_hand(&[], &[(0, 7), (1, 7)]);
+    run.draw.clear();
+    run.apply(Action::Play(0b11)).unwrap();
+    // Nothing left to play: the fight goes to shortfall settlement at once.
+    assert_eq!(run.phase, Phase::Auction);
+    assert_eq!(run.embers, START_EMBERS - 17);
+}

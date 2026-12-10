@@ -1,204 +1,207 @@
-# 宝箱猎人：参赛版需求文档
+English | [中文](PRD.zh-CN.md)
 
-- 版本：v0.1（参赛版）
-- 日期：2026-12-08
-- 维护者：Akane / Akane-CN
-- 起草：Claude 按维护者要求起草，待维护者确认。
-- 提交截止：2026-12-15。线上黑客松，评委先评分，入选后再向公众展示。
-- 名称"宝箱猎人"是暂定名。
+# Chest Hunt: Competition Requirements Document
 
-## 1. 一句话
+- Version: v0.1 (competition edition)
+- Date: 2026-12-08
+- Maintainer: Akane / Akane-CN
+- Drafted by: Claude at the maintainer's request; pending the maintainer's confirmation.
+- Submission deadline: 2026-12-15. An online hackathon: judges score first, and selected entries are then shown to the public.
+- The name "Chest Hunt" is provisional.
 
-**官方往你手里塞一个"待开启的宝箱"：你什么都不用准备，没有 CKB、没有 Fiber 通道，打开就能真实到账；不打开，宝箱到期自己飞回官方宝库。**
+## 1. In one sentence
 
-底层是 Fiber 的 hold invoice 加上 fiber-claim-cell 的链上领取（claim cell）。宝箱只是外壳。
+**The official side slips an "unopened chest" into your hands: you need nothing in advance, no CKB and no Fiber channel, and opening it pays you for real; leave it unopened and the chest flies back to the official treasury when it expires.**
 
-整个作品要让评委记住两件事：
+Underneath are Fiber hold invoices plus fiber-claim-cell's on-chain claim (claim cell). The chest is just the wrapper.
 
-1. **一个毫无准备的新人，也能收到 Fiber 付款。**
-2. **没人领的钱，会自己回到付款方手里，中间没有人托管。**
+The whole entry should make the judges remember two things:
 
-## 2. 约束与决定
+1. **A newcomer who has prepared nothing can still receive a Fiber payment.**
+2. **Money nobody claims returns to the payer by itself, with no custodian in between.**
 
-| 项 | 决定 |
+## 2. Constraints and decisions
+
+| Item | Decision |
 | --- | --- |
-| 网络 | 只用 CKB 测试网，代币没有价值，页面上要醒目说明 |
-| 开发方式 | build in public：开发早期就公开网址，边做边更新 |
-| 防刷 | 不做。现阶段欢迎任何人来刷宝箱 |
-| 代币预算 | 测试网代币不设上限 |
-| 宝箱来源 | 项目页面和文档、测试网链上、邀请，三类都要；社区发帖用来引流 |
-| 演示视频 | 不做 |
-| 运行时间 | 从公开那天起，到评审和公众展示结束都要保持在线 |
+| Network | CKB testnet only; the tokens have no value, and the page must say so prominently |
+| Development approach | Build in public: publish the URL early in development and keep updating it |
+| Anti-abuse | None. For now anyone is welcome to farm chests |
+| Token budget | No cap on testnet tokens |
+| Chest sources | Project pages and docs, the testnet chain, and invitations: all three are needed; community posts are used to bring in players |
+| Demo video | Not planned |
+| Uptime | Stay online from the day it goes public until judging and the public showcase are over |
 
-## 3. 玩家流程
+## 3. Player flow
 
-### 3.1 第一次进入
+### 3.1 First visit
 
-1. 打开网址，页面在浏览器本地生成一个新钱包，不需要安装或注册。
-2. 页面用这个钱包签一次名，在后台向 LSP 注册收款能力（fiber-claim-cell 的流程，玩家无感）。
-3. 立即送出第一个"新手宝箱"，让玩家 30 秒内就体验一次完整的开箱。
+1. Open the URL; the page generates a new wallet locally in the browser, with nothing to install and no sign-up.
+2. The page signs once with this wallet and registers with the LSP in the background to be able to receive payments (the fiber-claim-cell flow; invisible to the player).
+3. Immediately hand out a first "starter chest", so the player experiences a full opening within 30 seconds.
 
-可选：连接已有的 JoyID 或 MetaMask。这部分代码在 fiber-claim-cell 里写好了，但从没接过真实钱包，列为 P1。
+Optional: connect an existing JoyID or MetaMask. The code for this is already written in fiber-claim-cell but has never been connected to a real wallet; listed as P1.
 
-### 3.2 找到宝箱
+### 3.2 Finding a chest
 
-玩家在页面、文档或链上找到宝箱码，在页面里输入或点击，官方宝库立刻向他付一笔款，钱被锁住。玩家看到一个发光的宝箱，上面有倒计时。
+The player finds a chest code on a page, in the docs or on chain, and enters or clicks it on the page; the official treasury immediately pays them, and the money is locked. The player sees a glowing chest with a countdown on it.
 
-### 3.3 开箱
+### 3.3 Opening
 
-点"开箱"，页面自己在链上提交领取交易。领取不需要签名，也不需要玩家持有 CKB。到账后显示金额和区块浏览器链接。
+Click "Open"; the page submits the claim transaction on chain by itself. Claiming needs no signature and does not require the player to hold any CKB. Once received, the amount and a block explorer link are shown.
 
-### 3.4 宝箱飞回
+### 3.4 The chest flies back
 
-倒计时结束仍未开箱，宝箱"飞回"官方宝库：链上的 claim cell 被退回 LSP，官方那笔被锁住的付款被取消，原路退回宝库。玩家页面和全站动态都能看到这一幕，并附链上记录。
+If the countdown ends and the chest is still unopened, it "flies back" to the official treasury: the claim cell on chain is refunded to the LSP, the official locked payment is cancelled, and the money returns to the treasury along the original path. Both the player page and the site-wide feed show this, with the on-chain records attached.
 
-### 3.5 邀请
+### 3.5 Invitations
 
-每个玩家都有自己的邀请链接。被邀请的人第一次开箱成功后，邀请人和被邀请人各得一个"邀请宝箱"。
+Every player has their own invitation link. After an invitee opens their first chest successfully, the inviter and the invitee each get an "invitation chest".
 
-## 4. 三类宝箱
+## 4. Three kinds of chests
 
-| 类型 | 藏在哪 | 怎么找 | 每人可领次数 |
+| Type | Where it is hidden | How to find it | Claims per player |
 | --- | --- | --- | --- |
-| 文档宝箱 | 项目页面、说明文档、开发日志 | 读到讲机制的段落，里面藏着宝箱码或可以点击的宝箱 | 每个码每人一次 |
-| 链上宝箱 | 测试网上特定 Cell 的 data 字段 | 根据线索去区块浏览器找到那个 Cell，读出宝箱码 | 每个码每人一次 |
-| 邀请宝箱 | 邀请链接 | 被邀请人首次开箱成功后自动发放 | 不限 |
+| Docs chest | Project pages, documentation, devlogs | Read the paragraphs that explain the mechanism; a chest code or a clickable chest is hidden in them | Once per code per player |
+| On-chain chest | The data field of a specific Cell on testnet | Follow the clues to that Cell in a block explorer and read out the chest code | Once per code per player |
+| Invitation chest | Invitation link | Issued automatically after the invitee's first successful opening | Unlimited |
 
-补充规则：
+Additional rules:
 
-- **稀有度。** 宝箱金额分档：普通 100 CKB、稀有 500 CKB、传说 2000 CKB，每个宝箱码对应固定档位。最低 100 CKB，因为收款输出至少需要 61 CKB 的占用容量。
-- **持续上新。** build in public 期间，文档宝箱随开发日志更新，链上宝箱定期在社区公布新线索，让玩家有理由再回来。
-- **讲机制。** 文档宝箱旁边的文字就是对 hold invoice 和 claim cell 的解释，找宝箱的过程就是理解作品的过程。
+- **Rarity.** Chest amounts come in tiers: Common 100 CKB, Rare 500 CKB, Legendary 2000 CKB; each chest code maps to a fixed tier. The minimum is 100 CKB because a receiving output needs at least 61 CKB of occupied capacity.
+- **Continuous new content.** During build in public, docs chests are updated along with the devlogs, and new clues for on-chain chests are announced in the community regularly, giving players a reason to come back.
+- **Explaining the mechanism.** The text next to a docs chest is the explanation of hold invoices and claim cells, so hunting for chests is the process of understanding the entry.
 
-## 5. 页面
+## 5. Pages
 
-| 页面 | 内容 |
+| Page | Content |
 | --- | --- |
-| 首页 / 我的宝箱 | 钱包地址、待开宝箱（带倒计时）、已开宝箱、余额、邀请链接、输入宝箱码 |
-| 全站动态 | 官方宝库视图：余额、正在飞出的金币、发光的待开宝箱、刚飞回的宝箱；滚动显示最新事件（地址缩写） |
-| 排行榜 | 开箱数、获得金额、邀请人数 |
-| 原理 | 用宝箱讲 hold invoice 和 claim cell，同时也是文档宝箱的藏身处 |
-| 数据与证据 | 给评委看的统计和逐笔链上记录（第 9 节） |
-| 开发日志 | build in public 的更新记录，也藏文档宝箱 |
+| Home / My chests | Wallet address, unopened chests (with countdown), opened chests, balance, invitation link, chest code input |
+| Site-wide feed | Official treasury view: balance, coins flying out, glowing unopened chests, chests that just flew back; a scrolling list of the latest events (abbreviated addresses) |
+| Leaderboard | Chests opened, amount received, players invited |
+| How it works | Uses chests to explain hold invoices and claim cells; also a hiding place for docs chests |
+| Data and evidence | Statistics and per-transaction on-chain records for the judges (Section 9) |
+| Devlog | Build-in-public updates; also hides docs chests |
 
-手机优先，桌面也要能用。
+Mobile first; desktop must also work.
 
-## 6. 架构与复用
+## 6. Architecture and reuse
 
 ```
-官方宝库节点（fnn）──Fiber 通道──▶ LSP 节点（fnn）+ LSP 服务（fiber-claim-cell）
-        ▲                                         │
-        │ send_payment                            │ claim cell（L1）
-   游戏服务（宝箱、玩家、邀请、动态、统计）          ▼
-        ▲                                  玩家浏览器：本地钱包、原像、领取
-        └──────────────── 网页 ────────────────────┘
+Official treasury node (fnn) ──Fiber channel──▶ LSP node (fnn) + LSP service (fiber-claim-cell)
+        ▲                                                │
+        │ send_payment                                   │ claim cell (L1)
+   Game service (chests, players, invitations,           ▼
+   live feed, stats)                       Player browser: local wallet, preimage, claim
+        ▲
+        └─────────────────── web page ───────────────────┘
 ```
 
-- **LSP 服务和领取页面：** 直接复用 fiber-claim-cell 的 `lsp/`（hold invoice、claim cell 创建、退回、重启恢复）和 `app/`（本地派生原像、注册、链上领取），按游戏需要改界面。
-- **节点环境：** 复用 fiber-claim-cell 的 `testnet-env.ts`，起宝库和 LSP 两个节点并开通道。
-- **游戏服务（新做）：** 管理宝箱码、玩家、邀请关系、事件流和统计。找到宝箱时，先调用 LSP 的 `lsp_async_request_invoice` 为该玩家取一张 invoice，再由宝库节点 `send_payment`。
-- **状态显示：** 只有观察到链上或节点的终态，才显示"已到账"或"已飞回"。
+- **LSP service and claim page:** reuse fiber-claim-cell's `lsp/` (hold invoices, claim cell creation, refunds, restart recovery) and `app/` (locally derived preimages, registration, on-chain claim) directly, changing the UI as the game needs.
+- **Node environment:** reuse fiber-claim-cell's `testnet-env.ts` to start the treasury and LSP nodes and open a channel.
+- **Game service (new):** manages chest codes, players, invitation relationships, the event stream and statistics. When a chest is found, it first calls the LSP's `lsp_async_request_invoice` to get an invoice for that player, then the treasury node calls `send_payment`.
+- **Status display:** show "Received" or "Flown back" only after observing the final state on chain or on the node.
 
-需要特别说明：真实场景中，"官方"是发奖励的一方，LSP 应该由 Fiber 官方的 hosted LSP 或 Cellula 这类运营方提供。比赛里两边都由我们运行，只是为了演示。
+Needs to be stated explicitly: in a real deployment, the "official side" is the party that issues the rewards, and the LSP should be provided by Fiber's official hosted LSP or an operator such as Cellula. In the competition we run both sides, purely for demonstration.
 
-## 7. 关键参数
+## 7. Key parameters
 
-| 参数 | 默认值 | 说明 |
+| Parameter | Default | Notes |
 | --- | --- | --- |
-| `D_final` | 24 小时 | fiber-claim-cell 的测试网端到端测试用的就是这个值 |
-| `Δ_settle` | 4 小时 | 同上 |
-| `T_wake` | 20 秒 | 收到付款后等待多久直接上链创建 claim cell；玩家没有通道，基本都走链上领取 |
-| 宝箱倒计时 | 约 24 小时 | 由以上参数推出，以页面显示的实际到期时间为准 |
-| 领取前确认数 | 1–4 个块 | 越少开箱越快；测试网上可以取低值 |
-| LSP 的 claim cell 数量和金额上限 | 调到足够高 | 防刷不做，但要防止上限把正常玩家挡住 |
-| 宝库到 LSP 的通道容量 | 足以覆盖所有待开宝箱的金额总和 | 待开宝箱的钱一直锁在通道里 |
-| 每条通道同时挂着的待开宝箱 | **实测 90 个**，按"同时待开宝箱数 ÷ 90"开多条宝库通道 | 每个待开宝箱都占一个在途 TLC，最长 24 小时。Fiber 协议上限是 125，但路由选择会因待处理付款过多而跳过该通道，第 91 笔即报"no path found"（见 [环境验证记录](devlog/2026-12-08.md)） |
+| `D_final` | 24 hours | The value used by fiber-claim-cell's testnet end-to-end tests |
+| `Δ_settle` | 4 hours | Same as above |
+| `T_wake` | 20 seconds | How long to wait after receiving a payment before creating the claim cell on chain; players have no channels, so almost all claims go on chain |
+| Chest countdown | About 24 hours | Derived from the parameters above; the actual expiry time shown on the page is authoritative |
+| Confirmations before claiming | 1–4 blocks | Fewer means faster opening; a low value is fine on testnet |
+| LSP cap on number and amount of claim cells | Set high enough | No anti-abuse, but the caps must not block normal players |
+| Treasury-to-LSP channel capacity | Enough to cover the total amount of all unopened chests | The money of unopened chests stays locked in the channel |
+| Unopened chests pending per channel at once | **90, measured**; open multiple treasury channels according to "concurrent unopened chests ÷ 90" | Each unopened chest occupies one in-flight TLC for up to 24 hours. The Fiber protocol limit is 125, but route selection skips a channel with too many pending payments, so the 91st payment fails with "no path found" (see the [environment validation notes](devlog/2026-12-08.md)) |
 
-## 8. 宝箱状态
+## 8. Chest states
 
-| 玩家看到 | 含义 | 对应 LSP 状态 |
+| What the player sees | Meaning | Corresponding LSP state |
 | --- | --- | --- |
-| 正在送达 | 宝库已付款，LSP 尚未锁定或尚未上链 | `OPEN`、`HELD`、`CELL_PENDING` |
-| 待开启（发光） | claim cell 已上链，可以领取 | `CELL_LIVE` |
-| 开箱中 | 领取交易已提交，等待确认 | `CELL_LIVE`（领取交易在途） |
-| 已到账 | 领取交易已确认 | `CLAIMED`、`SETTLED` |
-| 正在飞回 | 已到期，退回交易已提交 | `REFUNDING` |
-| 已飞回 | 退回完成，钱回到官方宝库 | `FAILED` |
+| Sending | The treasury has paid; the LSP has not yet locked it or not yet put it on chain | `OPEN`, `HELD`, `CELL_PENDING` |
+| Ready to open (glowing) | The claim cell is on chain and can be claimed | `CELL_LIVE` |
+| Opening | The claim transaction has been submitted and is awaiting confirmation | `CELL_LIVE` (claim transaction in flight) |
+| Received | The claim transaction is confirmed | `CLAIMED`, `SETTLED` |
+| Flying back | Expired; the refund transaction has been submitted | `REFUNDING` |
+| Flown back | Refund complete; the money is back in the official treasury | `FAILED` |
 
-`REFUNDING` 仍可能因为玩家抢先领取而变成 `CLAIMED`，所以只有到 `FAILED` 才显示"已飞回"。
+`REFUNDING` can still turn into `CLAIMED` if the player claims first, so "Flown back" is shown only once the state reaches `FAILED`.
 
-## 9. 数据与证据页
+## 9. Data and evidence page
 
-这是评委判断"是不是真有人在用"的依据：
+This is what the judges use to decide whether "people are really using it":
 
-- 开过箱的钱包数、其中第一次在本作品中收到 CKB 的钱包数；
-- 送出、开启、飞回的宝箱数和金额；
-- 从找到宝箱到到账的耗时分布；
-- 每一笔都能点到对应的链上交易或节点记录；
-- **统计口径写在页面上，团队自己的测试和演示流量单独标记，不混进真实玩家的数字。**
+- the number of wallets that opened a chest, and how many of them received CKB for the first time in this entry;
+- the number and amount of chests sent, opened and flown back;
+- the distribution of time from finding a chest to receiving the money;
+- every entry links to the corresponding on-chain transaction or node record;
+- **the counting rules are written on the page, and the team's own test and demo traffic is marked separately and not mixed into real players' numbers.**
 
-## 10. 范围
+## 10. Scope
 
-### P0（12 月 15 日前）
+### P0 (before December 15)
 
-- 本地钱包、新手宝箱、开箱、飞回的完整闭环；
-- 三类宝箱和邀请；
-- 首页、全站动态、排行榜、原理页、数据与证据页、开发日志；
-- 公开部署，持续运行。
+- The full loop of local wallet, starter chest, opening and flying back;
+- Three kinds of chests and invitations;
+- Home page, site-wide feed, leaderboard, how-it-works page, data and evidence page, devlog;
+- Public deployment, running continuously.
 
-### P1（时间允许）
+### P1 (if time allows)
 
-- 连接 JoyID、MetaMask；
-- 宝箱只在被打开时才上链，减少链上垫付和 TLC 占用；
-- 宝箱倒计时缩短到几个小时；
-- 全站动态加 BlockBeat 风格的音效和动画。
+- Connect JoyID and MetaMask;
+- Put a chest on chain only when it is opened, reducing on-chain advances and TLC usage;
+- Shorten the chest countdown to a few hours;
+- BlockBeat-style sound effects and animations for the site-wide feed.
 
-### 不做
+### Not planned
 
-- 防刷、实名、主网、真实价值的奖励、提现到其他链。
+- Anti-abuse, real-name verification, mainnet, rewards with real value, withdrawal to other chains.
 
-## 11. 验收
+## 11. Acceptance
 
-- **A1** 手机浏览器打开网址，30 秒内拿到钱包和第一个宝箱，不需要安装任何东西。
-- **A2** 开箱后，测试网上有对应的领取交易，玩家地址余额增加，页面给出浏览器链接。
-- **A3** 一个不开的宝箱在到期后飞回：能看到 claim cell 的退回交易，官方那笔付款被取消、宝库通道余额恢复。
-- **A4** 三类宝箱各自能被找到并领取，同一个码同一个玩家只能领一次。
-- **A5** 被邀请人首次开箱后，双方都收到邀请宝箱。
-- **A6** 全站动态在事件发生后几秒内更新。
-- **A7** 数据页的数字能逐笔对应到链上交易或节点记录；团队流量单独标记。
-- **A8** 同时 100 个玩家开箱、同时存在 1000 个待开宝箱时，系统不出错、不卡住。
-- **A9** 游戏服务、LSP 服务、节点分别重启后，宝箱状态都能恢复正确。
+- **A1** Open the URL in a mobile browser and get a wallet and a first chest within 30 seconds, without installing anything.
+- **A2** After opening, there is a corresponding claim transaction on testnet, the player address balance increases, and the page gives an explorer link.
+- **A3** A chest that is not opened flies back after it expires: the claim cell refund transaction is visible, the official payment is cancelled, and the treasury channel balance is restored.
+- **A4** Each of the three kinds of chests can be found and claimed; the same code can be claimed only once by the same player.
+- **A5** After an invitee's first opening, both sides receive an invitation chest.
+- **A6** The site-wide feed updates within a few seconds of an event.
+- **A7** The numbers on the data page can be matched one by one to on-chain transactions or node records; team traffic is marked separately.
+- **A8** With 100 players opening chests at the same time and 1000 unopened chests existing at once, the system neither errors nor hangs.
+- **A9** After the game service, the LSP service and the nodes are each restarted, chest states all recover correctly.
 
-## 12. 七天计划
+## 12. Seven-day plan
 
-| 日期 | 目标 |
+| Date | Goal |
 | --- | --- |
-| 12/8 | 起宝库和 LSP 两个节点并开通道；跑通一次"宝库付款 → claim cell → 网页领取"；实测通道在途 TLC 上限 |
-| 12/9 | 游戏服务最小版：本地钱包、新手宝箱、开箱；**公开网址**，开始 build in public |
-| 12/10 | 文档宝箱、链上宝箱；第一批未开宝箱开始倒计时，12/11 起陆续出现真实的"飞回" |
-| 12/11 | 邀请宝箱、全站动态、排行榜 |
-| 12/12 | 数据与证据页；社区发帖引流 |
-| 12/13 | 压测（A8）、重启测试（A9）、修复；有余力做 P1 |
-| 12/14 | 提交材料：README、评委指南、证据链接；冻结功能 |
-| 12/15 | 提交截止 |
+| 12/8 | Start the treasury and LSP nodes and open a channel; run "treasury pays → claim cell → claim on the web page" once end to end; measure the in-flight TLC limit of a channel |
+| 12/9 | Minimal game service: local wallet, starter chest, opening; **public URL**, start building in public |
+| 12/10 | Docs chests, on-chain chests; the first batch of unopened chests starts counting down, so real "fly backs" appear from 12/11 on |
+| 12/11 | Invitation chests, site-wide feed, leaderboard |
+| 12/12 | Data and evidence page; community posts to bring in players |
+| 12/13 | Load test (A8), restart test (A9), fixes; P1 if there is spare capacity |
+| 12/14 | Submission materials: README, judges' guide, evidence links; feature freeze |
+| 12/15 | Submission deadline |
 
-第一批宝箱必须在 12/12 之前送出，否则评审时还看不到 24 小时后的真实飞回记录。
+The first batch of chests must go out before 12/12, otherwise the judges will not yet see real fly-back records after 24 hours.
 
-## 13. 风险
+## 13. Risks
 
-| 风险 | 应对 |
+| Risk | Response |
 | --- | --- |
-| 七天太紧 | 只改界面、尽量复用 fiber-claim-cell；P1 一律可砍 |
-| 通道待开宝箱数被占满（实测每条 90 个） | 宝库开多条通道并轮流使用；或者缩短倒计时；必要时改成"开箱时才付款" |
-| 本地钱包丢失（清了浏览器） | 没开的宝箱到期自动飞回，不会丢钱；页面提示这一点 |
-| fiber-claim-cell 是参考实现：单个 JSON 文件存状态、没有限流 | 测试网可以接受；压测时重点看 JSON 状态文件在高并发下是否出错 |
-| 两个节点或服务宕机 | 加监控和自动重启；宕机期间宝箱会到期飞回，结果对玩家无害 |
-| 复用旧作品的规定 | 提交材料里明确列出哪些来自 fiber-claim-cell，哪些是比赛期间新做的 |
-| 和 fiber-claim-cell 资助提案的关系 | 如果之后提交提案，说明比赛中做的部分，避免被看作重复申请 |
+| Seven days is too tight | Only change the UI and reuse fiber-claim-cell as much as possible; every P1 item can be cut |
+| A channel's unopened-chest slots fill up (90 per channel, measured) | Open multiple treasury channels and rotate between them; or shorten the countdown; if necessary switch to "pay only when opened" |
+| Local wallet lost (browser data cleared) | Unopened chests fly back automatically on expiry, so no money is lost; the page points this out |
+| fiber-claim-cell is a reference implementation: state in a single JSON file, no rate limiting | Acceptable on testnet; during the load test, watch whether the JSON state file breaks under high concurrency |
+| The two nodes or services go down | Add monitoring and automatic restarts; chests expire and fly back during an outage, which is harmless to players |
+| Rules on reusing earlier work | The submission clearly lists what comes from fiber-claim-cell and what was built during the competition |
+| Relationship with the fiber-claim-cell grant proposal | If a proposal is submitted later, describe the parts built during the competition so it is not seen as a duplicate application |
 
-## 14. 提交材料
+## 14. Submission materials
 
-- 可访问的网址和"评委五分钟指南"：打开、开一个宝箱、留一个不开、看数据页；
-- 代码仓库，标明复用和新做的部分；
-- 数据与证据页的链接，以及几笔典型交易（到账、飞回）的浏览器链接；
-- 开发日志。
+- A reachable URL and a "five-minute guide for judges": open it, open a chest, leave one unopened, look at the data page;
+- The code repository, marking reused and new parts;
+- A link to the data and evidence page, plus explorer links for a few typical transactions (received, flown back);
+- The devlog.

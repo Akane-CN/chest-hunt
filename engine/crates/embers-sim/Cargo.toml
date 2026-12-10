@@ -1,0 +1,11 @@
+[package]
+name = "embers-sim"
+description = "Headless batch simulation of Embers runs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+embers-core = { path = "../embers-core" }
