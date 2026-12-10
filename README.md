@@ -1,5 +1,7 @@
 # 宝箱猎人 · Chest Hunt
 
+> **项目更名：余烬（Embers）。** 这个仓库原名 chest-hunt。"宝箱猎人"验证了底层机制：新玩家不需要任何准备就能收到 Fiber 付款，没人领的钱自动退回。正式参赛作品是基于同一机制的卡牌构筑游戏《余烬》，规则见 [docs/RULES.md](docs/RULES.md)。下文是宝箱猎人阶段的说明，保留作为原理演示。
+
 **官方往你手里塞一个待开启的宝箱：你什么都不用准备，没有 CKB、没有 Fiber 通道，打开就能真实到账；不打开，宝箱到期自己飞回官方宝库。**
 
 一个跑在 CKB 测试网上的寻宝游戏，用来展示 [Fiber Network](https://github.com/nervosnetwork/fiber) 的一项能力：**给一个毫无准备的新人付款，没人领的钱自动原路退回，中间没有人托管。**
@@ -47,11 +49,11 @@
 需要：Node.js 22、Rust（编译 Fiber 节点）、全局可用的 Playwright Chromium、一个有测试网 CKB 的私钥（[水龙头](https://faucet.nervos.org)，首次运行约需 3,000 CKB）。
 
 ```bash
-git clone https://github.com/Akane-CN/chest-hunt
+git clone https://github.com/Akane-CN/embers
 ```
 
 ```bash
-cd chest-hunt && npm install
+cd embers && npm install
 ```
 
 `npm install` 会从 GitHub 安装 fiber-claim-cell 并当场编译。
