@@ -62,6 +62,10 @@ export class Img {
 
   /** Ordered dither of c1 over c0: level 0..16 is the share of c1. */
   dither(x: number, y: number, w: number, h: number, c0: C | null, c1: C, level: number, mask?: (x: number, y: number) => boolean) {
+    x = Math.round(x);
+    y = Math.round(y);
+    w = Math.ceil(w);
+    h = Math.ceil(h);
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const X = x + i;
@@ -198,6 +202,58 @@ export function sprite(rows: string[]): Img {
   return img;
 }
 
+/**
+ * Like sprite(), but each character is looked up in a map first, so one grid
+ * can be drawn in several colourways (e.g. "A" for a suit accent). Characters
+ * missing from the map are used as palette letters; "." is transparent.
+ */
+export function spriteMap(rows: string[], map: Record<string, C | null>): Img {
+  const img = new Img(Math.max(...rows.map((r) => r.length)), rows.length);
+  rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch === ".") return;
+      const c = ch in map ? map[ch] : (ch as C);
+      if (c) img.set(x, y, c);
+    }),
+  );
+  return img;
+}
+
+/** Dithered radial glow: rings from outer (sparse) to inner (dense). */
+export function glow(img: Img, cx: number, cy: number, radius: number, colors: C[], steps = 4, base = 3) {
+  for (let k = 0; k < steps; k++) {
+    const rad = radius * (1 - k / steps);
+    const c = colors[Math.min(colors.length - 1, Math.floor((k * colors.length) / steps))];
+    const level = Math.min(16, base + Math.round((k * (16 - base)) / steps));
+    img.dither(Math.floor(cx - rad), Math.floor(cy - rad), Math.ceil(rad * 2) + 1, Math.ceil(rad * 2) + 1, null, c, level, (x, y) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < rad);
+  }
+}
+
+/** Every palette letter used by an image (for palette checks). */
+export function colorsUsed(img: Img): Set<C> {
+  const s = new Set<C>();
+  for (const c of img.px) if (c) s.add(c);
+  return s;
+}
+
+/** Loads a PNG written by savePng back into an indexed image (exact palette match required). */
+export function loadPng(path: string): Img {
+  const png = PNG.sync.read(readFileSync(path));
+  const img = new Img(png.width, png.height);
+  const lookup = new Map<string, C>();
+  for (const k of KEYS) lookup.set(RGB[k].join(","), k);
+  for (let y = 0; y < png.height; y++)
+    for (let x = 0; x < png.width; x++) {
+      const o = (y * png.width + x) * 4;
+      if (png.data[o + 3] === 0) continue;
+      const key = `${png.data[o]},${png.data[o + 1]},${png.data[o + 2]}`;
+      const c = lookup.get(key);
+      if (!c) throw new Error(`${path}: off-palette colour ${key} at ${x},${y}`);
+      img.set(x, y, c);
+    }
+  return img;
+}
+
 // 5x7 font, hand-authored. "#" is ink.
 const FONT: Record<string, string[]> = {
   "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
@@ -243,6 +299,20 @@ const FONT: Record<string, string[]> = {
   ":": [".....", "..#..", "..#..", ".....", "..#..", "..#..", "....."],
   "·": [".....", ".....", ".....", "..#..", ".....", ".....", "....."],
   " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
+  ".": [".....", ".....", ".....", ".....", ".....", "..##.", "..##."],
+  ",": [".....", ".....", ".....", ".....", "..##.", "...#.", "..#.."],
+  "'": ["..#..", "..#..", ".#...", ".....", ".....", ".....", "....."],
+  "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
+  "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+  "%": ["##...", "##..#", "...#.", "..#..", ".#...", "#..##", "...##"],
+  "=": [".....", ".....", "#####", ".....", "#####", ".....", "....."],
+  "(": ["...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#."],
+  ")": [".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."],
+  "<": ["....#", "...#.", "..#..", ".#...", "..#..", "...#.", "....#"],
+  ">": ["#....", ".#...", "..#..", "...#.", "..#..", ".#...", "#...."],
+  "#": [".#.#.", ".#.#.", "#####", ".#.#.", "#####", ".#.#.", ".#.#."],
+  "*": [".....", "#.#.#", ".###.", "#####", ".###.", "#.#.#", "....."],
+  "&": [".##..", "#..#.", "#.#..", ".#...", "#.#.#", "#..#.", ".##.#"],
 };
 
 export function textWidth(s: string, scale = 1) {

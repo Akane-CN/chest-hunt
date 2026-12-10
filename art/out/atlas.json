@@ -1,0 +1,3175 @@
+{
+ "frames": {
+  "arcana/a1-star-chart.png": {
+   "frame": {
+    "x": 1921,
+    "y": 524,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "arcana/a2-turned-mark.png": {
+   "frame": {
+    "x": 1954,
+    "y": 524,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "arcana/a3-pyre.png": {
+   "frame": {
+    "x": 1987,
+    "y": 524,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "arcana/a4-echo.png": {
+   "frame": {
+    "x": 1,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "arcana/a5-seal-forge.png": {
+   "frame": {
+    "x": 34,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "arcana/a6-writ-of-discharge.png": {
+   "frame": {
+    "x": 67,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "cards/back.png": {
+   "frame": {
+    "x": 152,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-10.png": {
+   "frame": {
+    "x": 249,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-2.png": {
+   "frame": {
+    "x": 346,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-3.png": {
+   "frame": {
+    "x": 443,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-4.png": {
+   "frame": {
+    "x": 540,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-5.png": {
+   "frame": {
+    "x": 637,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-6.png": {
+   "frame": {
+    "x": 734,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-7.png": {
+   "frame": {
+    "x": 831,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-8.png": {
+   "frame": {
+    "x": 928,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-9.png": {
+   "frame": {
+    "x": 1025,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-bishop.png": {
+   "frame": {
+    "x": 1122,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-king.png": {
+   "frame": {
+    "x": 1219,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-origin.png": {
+   "frame": {
+    "x": 1316,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/candle-page.png": {
+   "frame": {
+    "x": 1413,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-10.png": {
+   "frame": {
+    "x": 1510,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-2.png": {
+   "frame": {
+    "x": 1607,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-3.png": {
+   "frame": {
+    "x": 1704,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-4.png": {
+   "frame": {
+    "x": 1801,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-5.png": {
+   "frame": {
+    "x": 1898,
+    "y": 1,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-6.png": {
+   "frame": {
+    "x": 1,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-7.png": {
+   "frame": {
+    "x": 98,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-8.png": {
+   "frame": {
+    "x": 195,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-9.png": {
+   "frame": {
+    "x": 292,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-bishop.png": {
+   "frame": {
+    "x": 389,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-king.png": {
+   "frame": {
+    "x": 486,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-origin.png": {
+   "frame": {
+    "x": 583,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/cog-page.png": {
+   "frame": {
+    "x": 680,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/seal-copper.png": {
+   "frame": {
+    "x": 777,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/seal-ember.png": {
+   "frame": {
+    "x": 874,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/seal-glass.png": {
+   "frame": {
+    "x": 971,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/seal-wax.png": {
+   "frame": {
+    "x": 1068,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-10.png": {
+   "frame": {
+    "x": 1165,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-2.png": {
+   "frame": {
+    "x": 1262,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-3.png": {
+   "frame": {
+    "x": 1359,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-4.png": {
+   "frame": {
+    "x": 1456,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-5.png": {
+   "frame": {
+    "x": 1553,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-6.png": {
+   "frame": {
+    "x": 1650,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-7.png": {
+   "frame": {
+    "x": 1747,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-8.png": {
+   "frame": {
+    "x": 1844,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-9.png": {
+   "frame": {
+    "x": 1941,
+    "y": 234,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-bishop.png": {
+   "frame": {
+    "x": 1,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-king.png": {
+   "frame": {
+    "x": 98,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-origin.png": {
+   "frame": {
+    "x": 195,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/star-page.png": {
+   "frame": {
+    "x": 292,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-10.png": {
+   "frame": {
+    "x": 389,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-2.png": {
+   "frame": {
+    "x": 486,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-3.png": {
+   "frame": {
+    "x": 583,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-4.png": {
+   "frame": {
+    "x": 680,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-5.png": {
+   "frame": {
+    "x": 777,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-6.png": {
+   "frame": {
+    "x": 874,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-7.png": {
+   "frame": {
+    "x": 971,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-8.png": {
+   "frame": {
+    "x": 1068,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-9.png": {
+   "frame": {
+    "x": 1165,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-bishop.png": {
+   "frame": {
+    "x": 1262,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-king.png": {
+   "frame": {
+    "x": 1359,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-origin.png": {
+   "frame": {
+    "x": 1456,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "cards/stone-page.png": {
+   "frame": {
+    "x": 1553,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "collectors/major-collector.png": {
+   "frame": {
+    "x": 823,
+    "y": 524,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "collectors/minor-collector.png": {
+   "frame": {
+    "x": 920,
+    "y": 524,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "fx/ember-0.png": {
+   "frame": {
+    "x": 378,
+    "y": 702,
+    "w": 8,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 8
+   }
+  },
+  "fx/ember-1.png": {
+   "frame": {
+    "x": 387,
+    "y": 702,
+    "w": 8,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 8
+   }
+  },
+  "fx/ember-2.png": {
+   "frame": {
+    "x": 396,
+    "y": 702,
+    "w": 8,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 8
+   }
+  },
+  "fx/ember-3.png": {
+   "frame": {
+    "x": 405,
+    "y": 702,
+    "w": 8,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 8
+   }
+  },
+  "fx/flame-0.png": {
+   "frame": {
+    "x": 920,
+    "y": 669,
+    "w": 16,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 24
+   }
+  },
+  "fx/flame-1.png": {
+   "frame": {
+    "x": 937,
+    "y": 669,
+    "w": 16,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 24
+   }
+  },
+  "fx/flame-2.png": {
+   "frame": {
+    "x": 954,
+    "y": 669,
+    "w": 16,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 24
+   }
+  },
+  "fx/flame-3.png": {
+   "frame": {
+    "x": 971,
+    "y": 669,
+    "w": 16,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 24
+   }
+  },
+  "fx/glow-gold-32.png": {
+   "frame": {
+    "x": 100,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "fx/glow-gold-64.png": {
+   "frame": {
+    "x": 1159,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "fx/glow-orange-32.png": {
+   "frame": {
+    "x": 133,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "fx/glow-orange-64.png": {
+   "frame": {
+    "x": 1224,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "fx/smoke-0.png": {
+   "frame": {
+    "x": 166,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "fx/smoke-1.png": {
+   "frame": {
+    "x": 199,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "fx/smoke-2.png": {
+   "frame": {
+    "x": 232,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "fx/smoke-3.png": {
+   "frame": {
+    "x": 265,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "icons/covenant-mirror-13.png": {
+   "frame": {
+    "x": 154,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/covenant-nameless-13.png": {
+   "frame": {
+    "x": 168,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/debt-13.png": {
+   "frame": {
+    "x": 182,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/debt-16.png": {
+   "frame": {
+    "x": 2008,
+    "y": 669,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/discards-13.png": {
+   "frame": {
+    "x": 196,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/discards-16.png": {
+   "frame": {
+    "x": 2025,
+    "y": 669,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/due-13.png": {
+   "frame": {
+    "x": 210,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/due-16.png": {
+   "frame": {
+    "x": 1,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/embers-13.png": {
+   "frame": {
+    "x": 224,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/embers-16.png": {
+   "frame": {
+    "x": 18,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/hands-13.png": {
+   "frame": {
+    "x": 238,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/hands-16.png": {
+   "frame": {
+    "x": 35,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/seal-copper-13.png": {
+   "frame": {
+    "x": 252,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/seal-copper-16.png": {
+   "frame": {
+    "x": 52,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/seal-ember-13.png": {
+   "frame": {
+    "x": 266,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/seal-ember-16.png": {
+   "frame": {
+    "x": 69,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/seal-glass-13.png": {
+   "frame": {
+    "x": 280,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/seal-glass-16.png": {
+   "frame": {
+    "x": 86,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/seal-wax-13.png": {
+   "frame": {
+    "x": 294,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/seal-wax-16.png": {
+   "frame": {
+    "x": 103,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/settlement-13.png": {
+   "frame": {
+    "x": 308,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/settlement-16.png": {
+   "frame": {
+    "x": 120,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "icons/suit-candle-13.png": {
+   "frame": {
+    "x": 322,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/suit-cog-13.png": {
+   "frame": {
+    "x": 336,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/suit-star-13.png": {
+   "frame": {
+    "x": 350,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "icons/suit-stone-13.png": {
+   "frame": {
+    "x": 364,
+    "y": 702,
+    "w": 13,
+    "h": 13
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 13,
+    "h": 13
+   },
+   "sourceSize": {
+    "w": 13,
+    "h": 13
+   }
+  },
+  "ledger/l1-star-chart-fragment-art.png": {
+   "frame": {
+    "x": 1289,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "ledger/l1-star-chart-fragment.png": {
+   "frame": {
+    "x": 1650,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "ledger/l2-brass-gear-art.png": {
+   "frame": {
+    "x": 1354,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "ledger/l2-brass-gear.png": {
+   "frame": {
+    "x": 1747,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "ledger/l3-vigil-candle-art.png": {
+   "frame": {
+    "x": 1419,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "ledger/l3-vigil-candle.png": {
+   "frame": {
+    "x": 1844,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "ledger/l4-ledger-of-the-dead-art.png": {
+   "frame": {
+    "x": 1484,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "ledger/l4-ledger-of-the-dead.png": {
+   "frame": {
+    "x": 1941,
+    "y": 379,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "ledger/l5-mirrored-contract-art.png": {
+   "frame": {
+    "x": 1549,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "ledger/l5-mirrored-contract.png": {
+   "frame": {
+    "x": 1,
+    "y": 524,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "ledger/l6-the-nameless-leaf-art.png": {
+   "frame": {
+    "x": 1614,
+    "y": 524,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "ledger/l6-the-nameless-leaf.png": {
+   "frame": {
+    "x": 98,
+    "y": 524,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "logo/embers.png": {
+   "frame": {
+    "x": 562,
+    "y": 669,
+    "w": 97,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 97,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 97,
+    "h": 28
+   }
+  },
+  "logo/jin.png": {
+   "frame": {
+    "x": 719,
+    "y": 669,
+    "w": 28,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 28
+   }
+  },
+  "logo/yu.png": {
+   "frame": {
+    "x": 748,
+    "y": 669,
+    "w": 28,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 28
+   }
+  },
+  "logo/yujin.png": {
+   "frame": {
+    "x": 660,
+    "y": 669,
+    "w": 58,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 28
+   }
+  },
+  "pages/b1-soot-stained-folio.png": {
+   "frame": {
+    "x": 298,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "pages/b2-railway-timetable.png": {
+   "frame": {
+    "x": 331,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "pages/b3-pawn-ticket.png": {
+   "frame": {
+    "x": 364,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "pages/b4-fog-city-star-chart.png": {
+   "frame": {
+    "x": 397,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "pages/b5-candle-tears.png": {
+   "frame": {
+    "x": 430,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "pages/b6-clockwork-eye.png": {
+   "frame": {
+    "x": 463,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "pages/b7-graveyard-bell.png": {
+   "frame": {
+    "x": 496,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "pages/b8-midnight-deed.png": {
+   "frame": {
+    "x": 529,
+    "y": 669,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "ui/box-chips.png": {
+   "frame": {
+    "x": 777,
+    "y": 669,
+    "w": 58,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 26
+   }
+  },
+  "ui/box-mult.png": {
+   "frame": {
+    "x": 836,
+    "y": 669,
+    "w": 58,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 58,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 58,
+    "h": 26
+   }
+  },
+  "ui/button-blank-disabled.png": {
+   "frame": {
+    "x": 988,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-blank-normal.png": {
+   "frame": {
+    "x": 1073,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-blank-pressed.png": {
+   "frame": {
+    "x": 1158,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-discard-disabled.png": {
+   "frame": {
+    "x": 1243,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-discard-normal.png": {
+   "frame": {
+    "x": 1328,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-discard-pressed.png": {
+   "frame": {
+    "x": 1413,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-play-disabled.png": {
+   "frame": {
+    "x": 1498,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-play-normal.png": {
+   "frame": {
+    "x": 1583,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-play-pressed.png": {
+   "frame": {
+    "x": 1668,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-stoke-disabled.png": {
+   "frame": {
+    "x": 1753,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-stoke-normal.png": {
+   "frame": {
+    "x": 1838,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/button-stoke-pressed.png": {
+   "frame": {
+    "x": 1923,
+    "y": 669,
+    "w": 84,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 20
+   }
+  },
+  "ui/panel-9slice.png": {
+   "frame": {
+    "x": 895,
+    "y": 669,
+    "w": 24,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 24
+   }
+  },
+  "ui/panel-small.png": {
+   "frame": {
+    "x": 1679,
+    "y": 524,
+    "w": 120,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 60
+   }
+  },
+  "ui/panel-status.png": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 150,
+    "h": 232
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 232
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 232
+   }
+  },
+  "ui/panel-wide.png": {
+   "frame": {
+    "x": 582,
+    "y": 524,
+    "w": 240,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 96
+   }
+  },
+  "ui/slot-empty.png": {
+   "frame": {
+    "x": 1017,
+    "y": 524,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   }
+  },
+  "ui/slot-filled.png": {
+   "frame": {
+    "x": 1088,
+    "y": 524,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   }
+  },
+  "ui/tooltip-9slice.png": {
+   "frame": {
+    "x": 137,
+    "y": 702,
+    "w": 16,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 16
+   }
+  },
+  "ui/tooltip-example.png": {
+   "frame": {
+    "x": 1800,
+    "y": 524,
+    "w": 120,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 34
+   }
+  },
+  "ui/tooltip-pointer.png": {
+   "frame": {
+    "x": 414,
+    "y": 702,
+    "w": 9,
+    "h": 5
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 9,
+    "h": 5
+   },
+   "sourceSize": {
+    "w": 9,
+    "h": 5
+   }
+  },
+  "wardens/brass-councillor.png": {
+   "frame": {
+    "x": 195,
+    "y": 524,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "wardens/lighthouse-deacon.png": {
+   "frame": {
+    "x": 324,
+    "y": 524,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "wardens/midnight-inspector.png": {
+   "frame": {
+    "x": 453,
+    "y": 524,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  }
+ },
+ "animations": {
+  "ember": [
+   "fx/ember-0.png",
+   "fx/ember-1.png",
+   "fx/ember-2.png",
+   "fx/ember-3.png"
+  ],
+  "smoke": [
+   "fx/smoke-0.png",
+   "fx/smoke-1.png",
+   "fx/smoke-2.png",
+   "fx/smoke-3.png"
+  ],
+  "flame": [
+   "fx/flame-0.png",
+   "fx/flame-1.png",
+   "fx/flame-2.png",
+   "fx/flame-3.png"
+  ]
+ },
+ "meta": {
+  "app": "embers art/tools/pack.ts",
+  "version": "1",
+  "image": "atlas.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 720
+  },
+  "scale": "1"
+ }
+}

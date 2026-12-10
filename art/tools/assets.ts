@@ -1,5 +1,6 @@
 // Asset definitions for the style sample. Everything is drawn from code with
 // the GDD palette, so it can be regenerated, reviewed and changed in git.
+import { type Court, drawCourt } from "./courts.ts";
 import { type C, Img, sprite, text, textWidth } from "./raster.ts";
 
 /** Deterministic pseudo-random numbers for decoration (not game randomness). */
@@ -131,8 +132,11 @@ export function playingCard(suit: number, rank: number, seal?: C): Img {
   img.blit(corner, 0, 0, { flip180: true });
   if (rank <= 10) {
     for (const [c, r] of PIPS[rank]) img.blit(icon, 24 + c * 18, 26 + Math.round(r * 13.7));
+  } else if (rank <= 13) {
+    // Page, Bishop, King: an arched portrait in the suit's accent colour.
+    drawCourt(img, rank as Court, SUIT_COLOR[suit], 23, 12);
   } else {
-    // Origin and court cards: one large emblem with a dithered glow.
+    // Origin: one large emblem with a dithered glow.
     for (let k = 0; k < 4; k++) img.dither(48 - 24 + k * 3, 72 - 24 + k * 3, 48 - k * 6, 48 - k * 6, null, k < 2 ? "p" : "o", 4 + k * 3, (x, y) => Math.hypot(x + 0.5 - 48, y + 0.5 - 72) < 24 - k * 3);
     img.blit(icon, 48 - 19, 72 - 19, { scale: 3 });
   }
@@ -207,7 +211,12 @@ export function starChartArt(): Img {
 
 export const RARITY_COLOR: Record<string, C> = { common: "s", rare: "m", legendary: "b" };
 
-export function ledgerCard(art: Img, name: string, effect: string, rarity: keyof typeof RARITY_COLOR, suit: number): Img {
+/**
+ * A Ledger card (or Borrowed page) face. `name` may hold two lines separated by
+ * "\n" (the plate grows); `effect` holds up to two lines of at most 14
+ * characters. `suit` is a suit index or any 13x13 covenant mark.
+ */
+export function ledgerCard(art: Img, name: string, effect: string, rarity: keyof typeof RARITY_COLOR, suit: number | Img): Img {
   const img = new Img(CARD_W, CARD_H);
   const rc = RARITY_COLOR[rarity];
   img.rect(1, 1, CARD_W - 2, CARD_H - 2, "w");
@@ -218,13 +227,18 @@ export function ledgerCard(art: Img, name: string, effect: string, rarity: keyof
   img.frame(15, 13, 66, 66, rc);
   img.blit(art, 16, 14);
   // name plate
-  img.rect(8, 84, 80, 13, "k");
-  img.frame(8, 84, 80, 13, rc);
-  text(img, name, 48 - Math.floor(textWidth(name) / 2), 87, "p");
+  const names = name.split("\n");
+  const plateH = 4 + names.length * 9;
+  img.rect(8, 84, 80, plateH, "k");
+  img.frame(8, 84, 80, plateH, rc);
+  names.forEach((line, i) => text(img, line, 48 - Math.floor(textWidth(line) / 2), 87 + i * 9, "p"));
   // effect lines
-  effect.split("\n").forEach((line, i) => text(img, line, 48 - Math.floor(textWidth(line) / 2), 104 + i * 10, "h"));
+  const lines = effect.split("\n");
+  const top = 84 + plateH + (names.length > 1 ? 4 : 7);
+  const step = names.length > 1 ? 9 : 10;
+  lines.forEach((line, i) => text(img, line, 48 - Math.floor(textWidth(line) / 2), top + i * step, "h"));
   // covenant icon and rarity gems
-  img.blit(suitIcon(suit), 42, 126);
+  img.blit(typeof suit === "number" ? suitIcon(suit) : suit, 42, 126);
   const gems = rarity === "common" ? 1 : rarity === "rare" ? 2 : 3;
   for (let g = 0; g < gems; g++) {
     img.poly([[12 + g * 7, 131], [15 + g * 7, 128], [18 + g * 7, 131], [15 + g * 7, 134]], rc);
