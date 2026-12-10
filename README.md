@@ -67,3 +67,7 @@ TESTNET_PRIVATE_KEY=0x... NODE_USE_ENV_PROXY=1 FNN_BIN=/path/to/fiber/target/rel
 
 - 只用测试网；fiber-claim-cell 的锁脚本和 LSP 模块只做过内部评审，没有第三方审计，不要用于主网。
 - 比赛中官方宝库和 LSP 都由我们运行，只为演示。真实场景里 LSP 应由 Fiber 官方的 hosted LSP 或其他运营方提供。
+
+## 许可
+
+[Apache License 2.0](LICENSE)。
