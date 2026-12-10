@@ -1,0 +1,14 @@
+[package]
+name = "embers-wasm"
+description = "WebAssembly interface to the Embers rules engine (plain C ABI, JSON out)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+embers-core = { path = "../embers-core" }

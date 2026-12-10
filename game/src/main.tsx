@@ -1,0 +1,39 @@
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { initAudio } from "./audio";
+import { ARCANA, COLLECTORS, HAND_TYPES, NIGHT_NAMES, PAGES, SEALS, SUIT_NAMES } from "./content";
+import * as game from "./game";
+import { boot } from "./game";
+import { allZh, ERROR_TEXT } from "./i18n";
+import { loadAtlas } from "./ui/atlas";
+import { CODEX_ZH } from "./ui/Codex";
+import "./styles.css";
+import { useStore } from "./store";
+
+// For automated play-testing from the browser console.
+(window as unknown as { embers: unknown }).embers = { store: useStore, game };
+
+const FONT = '12px "Fusion Pixel 12px Proportional Simplified Chinese"';
+
+/** Loads the font subsets for every character the game can show, so canvas text never falls back. */
+async function loadFonts() {
+  const texts: string[] = [allZh(), CODEX_ZH, "0123456789+-×/·→←…%ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"];
+  const collect = (o: unknown) => {
+    if (o && typeof o === "object") for (const v of Object.values(o)) collect(v);
+    else if (typeof o === "string") texts.push(o);
+  };
+  collect([ARCANA, COLLECTORS, HAND_TYPES, NIGHT_NAMES, PAGES, SEALS, SUIT_NAMES, ERROR_TEXT]);
+  const chars = Array.from(new Set(texts.join(""))).join("");
+  try {
+    await Promise.race([document.fonts.load(FONT, chars), new Promise((r) => setTimeout(r, 6000))]);
+  } catch {
+    /* the fallback font still works */
+  }
+}
+
+const root = createRoot(document.getElementById("root")!);
+root.render(<App />);
+initAudio();
+Promise.all([loadFonts(), loadAtlas(), boot()]).catch((e) => {
+  document.getElementById("root")!.innerHTML = `<p class="loading" style="padding:16px">Failed to start: ${String(e)}</p>`;
+});

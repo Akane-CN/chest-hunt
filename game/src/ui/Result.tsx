@@ -1,0 +1,126 @@
+import { useState } from "react";
+import { PAGES } from "../content";
+import { startReplay, verifyHex } from "../game";
+import { t } from "../i18n";
+import { useStore, type Payout } from "../store";
+import { Sprite } from "./Sprite";
+
+export function payoutText(p: Payout | null, lang: "en" | "zh") {
+  if (!p || p.kind === "none") return t("nothing", lang);
+  if (p.kind === "shards") return `${p.n} ${t("shard", lang)}`;
+  return `${PAGES[p.card].name[lang]}${p.tier === "lower" ? (lang === "zh" ? "（降一档）" : " (one tier lower)") : ""}`;
+}
+
+export function download(name: string, hex: string) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function Result() {
+  const { result, profile, go } = useStore();
+  const lang = profile.lang;
+  const [check, setCheck] = useState<string | null>(null);
+  if (!result) return null;
+  const ok = result.status === "cleared";
+  const decoded = verifyHex(result.hex).decoded;
+  const actions = "actions" in decoded ? decoded.actions.length : 0;
+  return (
+    <div className="screen dim" style={{ backgroundImage: `url(bg/${ok ? "title" : "night-3"}.png)` }}>
+      <h1 className={ok ? "orange" : "red"} style={{ fontSize: 24 }}>
+        {t(result.status as "cleared", lang)}
+      </h1>
+      <div className="row" style={{ marginTop: 10, alignItems: "flex-start", gap: 12 }}>
+        <div className="panel" style={{ width: 280 }}>
+          <table className="grid">
+            <tbody>
+              <tr>
+                <td>{t("fights_passed", lang)}</td>
+                <td className="orange">{result.fights_passed} / 9</td>
+              </tr>
+              <tr>
+                <td>{t("total_settlement", lang)}</td>
+                <td>{result.total_settlement.toLocaleString("en-US")}</td>
+              </tr>
+              <tr>
+                <td>{t("final_embers", lang)}</td>
+                <td className="orange">{result.embers}</td>
+              </tr>
+              <tr>
+                <td>{t("final_debt", lang)}</td>
+                <td className="red">{result.debt}</td>
+              </tr>
+              <tr>
+                <td>{lang === "zh" ? "携带账本卡" : "Ledger cards"}</td>
+                <td>{result.loadout.length ? result.loadout.map((id) => PAGES[id].name[lang]).join(", ") : "—"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="panel" style={{ flex: 1 }}>
+          <h2>{t("commission", lang)}</h2>
+          <div className="row" style={{ marginTop: 4 }}>
+            {result.payout?.kind === "card" && <Sprite k={PAGES[result.payout.card].art} />}
+            <div className="col">
+              <span className="orange">
+                {t("received", lang)}: {payoutText(result.payout, lang)}
+              </span>
+              <span className="muted">
+                {lang === "zh"
+                  ? "磁带在本地重放验证通过后才发放（上链后由验证脚本完成，奖励经 claim cell 发给玩家）。"
+                  : "Granted only after the tape replays to the same result (on chain: done by the verifier script, delivered through a claim cell)."}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="panel plain" style={{ marginTop: 10 }}>
+        <h2>
+          {lang === "zh" ? "本局磁带" : "This run's tape"} · {result.hex.length / 2} {t("bytes", lang)} · {actions} {t("actions", lang)}
+        </h2>
+        <div className="mono" style={{ maxHeight: 44, overflow: "hidden" }}>
+          {result.hex}
+        </div>
+        <div className="muted">state hash {result.state_hash}</div>
+        {check && <div className={check.startsWith("✔") ? "orange" : "red"}>{check}</div>}
+      </div>
+      <div className="row" style={{ marginTop: 10 }}>
+        <button
+          className="btn gold"
+          onClick={() => {
+            const v = verifyHex(result.hex).verdict;
+            setCheck(v.ok && v.state_hash === result.state_hash ? `✔ ${t("verified", lang)} · ${t(v.status as "cleared", lang)} · ${v.fights_passed}/9` : `✘ ${t("mismatch", lang)}`);
+          }}
+        >
+          {t("verify", lang)}
+        </button>
+        <button className="btn" onClick={() => startReplay(result.hex)}>
+          {t("replay", lang)}
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            navigator.clipboard?.writeText(result.hex).then(
+              () => useStore.getState().notify(lang === "zh" ? "已复制磁带十六进制" : "Tape hex copied", "good"),
+              () => download(`embers-${result.id}.tape`, result.hex),
+            );
+          }}
+        >
+          {lang === "zh" ? "复制磁带" : "Copy tape"}
+        </button>
+        <span className="grow" />
+        <button className="btn" onClick={() => go("title")}>
+          {t("to_title", lang)}
+        </button>
+        <button className="btn orange" onClick={() => go("ledger")}>
+          {t("new_run", lang)}
+        </button>
+      </div>
+    </div>
+  );
+}

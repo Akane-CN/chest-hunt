@@ -1,0 +1,123 @@
+import { useState } from "react";
+import { verifyHex } from "../game";
+import { t } from "../i18n";
+import { useStore } from "../store";
+
+const STEPS: { title: { en: string; zh: string }; body: { en: string; zh: string } }[] = [
+  {
+    title: { en: "1 · Open a run", zh: "1 · 开局" },
+    body: {
+      en: "The run-opening transaction creates a run Cell that records your Ledger cards and the commission. The block hash plus the Cell's out point give the seed, so nobody — not even the game — can pick the deck order.",
+      zh: "开局交易创建一个对局 Cell，记下你带的账本卡和本局委托。区块哈希加上这个 Cell 的 out point 生成种子，谁都无法挑选牌序，包括游戏方。",
+    },
+  },
+  {
+    title: { en: "2 · Play; every action is a byte", zh: "2 · 游玩：每个操作都是几个字节" },
+    body: {
+      en: "The rules run in a Rust engine compiled to WebAssembly, right here in the page. Each click becomes 1–4 bytes on the tape. A whole run is usually a few hundred bytes.",
+      zh: "规则在一个 Rust 引擎里运行，编译成 WebAssembly 跑在这个网页中。每次点击变成磁带上的 1–4 个字节，一整局通常只有几百字节。",
+    },
+  },
+  {
+    title: { en: "3 · Verify by replaying", zh: "3 · 重放即验证" },
+    body: {
+      en: "The same Rust code compiles to RISC-V and runs in CKB-VM as a verifier script: it replays the tape and checks the claimed result. Anyone can re-run it with ckb-debugger. Visuals never affect the result.",
+      zh: "同一份 Rust 代码编译成 RISC-V，作为验证脚本在 CKB-VM 里运行：重放磁带并核对声明的结果。任何人都能用 ckb-debugger 复现。画面永远不影响结果。",
+    },
+  },
+  {
+    title: { en: "4 · Get paid, even with no wallet", zh: "4 · 领奖：没有钱包也能收" },
+    body: {
+      en: "A verified tape releases the commission: a Ledger card token (xUDT). It is delivered through a claim cell, so a newcomer with no CKB can receive it; if nobody claims it before expiry, it returns to the payer — the mechanism proven in Chest Hunt with Fiber hold invoices.",
+      zh: "验证通过的磁带释放本局委托：一枚账本卡代币（xUDT）。它经 claim cell 发放，没有 CKB 的新玩家也能领取；过期无人领取则退回付款方——这套机制已在「宝箱猎人」里用 Fiber hold invoice 跑通。",
+    },
+  },
+];
+
+const STATUS: { item: { en: string; zh: string }; state: "done" | "wip" | "plan" }[] = [
+  { item: { en: "Rules engine (Rust, no_std), 13 tests, simulator for balance", zh: "规则引擎（Rust，no_std）、13 项测试、数值模拟器" }, state: "done" },
+  { item: { en: "Same engine as WebAssembly in this game (121 KB, no imports)", zh: "同一引擎编译为 WebAssembly 用于本游戏（121 KB，无外部依赖）" }, state: "done" },
+  { item: { en: "Same engine builds for RISC-V (CKB-VM target)", zh: "同一引擎可编译为 RISC-V（CKB-VM 目标）" }, state: "done" },
+  { item: { en: "Tape format, local verification and replay", zh: "磁带格式、本地验证与回放" }, state: "done" },
+  { item: { en: "Claim cell + Fiber hold invoice payouts (Chest Hunt, testnet e2e)", zh: "Claim cell + Fiber hold invoice 发奖（宝箱猎人，测试网端到端）" }, state: "done" },
+  { item: { en: "Verifier script deployed on testnet", zh: "验证脚本部署到测试网" }, state: "wip" },
+  { item: { en: "Ledger cards as xUDT tokens; commission paid on chain", zh: "账本卡上链为 xUDT 代币；委托奖励链上发放" }, state: "plan" },
+  { item: { en: "Same-seed duels with card stakes; card trading (L1 sale lock / Fiber)", zh: "同种子对决押卡；卡牌交易（L1 挂单锁 / Fiber）" }, state: "plan" },
+];
+
+export function Logic() {
+  const { profile, go, history, state, prev } = useStore();
+  const lang = profile.lang;
+  const [out, setOut] = useState<string | null>(null);
+  const last = history[0];
+  const back = () => go(prev === "game" && state ? "game" : "title");
+  const mark = { done: { en: "done", zh: "已完成" }, wip: { en: "in progress", zh: "进行中" }, plan: { en: "planned", zh: "计划中" } };
+  const color = { done: "var(--t)", wip: "var(--o)", plan: "var(--s)" };
+  return (
+    <div className="screen dim" style={{ backgroundImage: "url(bg/night-3.png)", display: "flex", flexDirection: "column" }}>
+      <div className="row">
+        <h1>{t("logic", lang)}</h1>
+        <span className="grow" />
+        <button className="btn" onClick={back}>
+          {t("back", lang)}
+        </button>
+      </div>
+      <div className="scroll grow" style={{ minHeight: 0, marginTop: 6 }}>
+        <div className="row" style={{ alignItems: "stretch", gap: 6 }}>
+          {STEPS.map((s) => (
+            <div key={s.title.en} className="panel" style={{ flex: 1 }}>
+              <h2>{s.title[lang]}</h2>
+              <p>{s.body[lang]}</p>
+            </div>
+          ))}
+        </div>
+        <div className="row" style={{ alignItems: "stretch", gap: 6, marginTop: 6 }}>
+          <div className="panel plain" style={{ flex: 1 }}>
+            <h2>{lang === "zh" ? "完成情况（如实）" : "Where it stands (honestly)"}</h2>
+            {STATUS.map((s) => (
+              <div key={s.item.en} className="row" style={{ alignItems: "flex-start" }}>
+                <span style={{ color: color[s.state], width: 58, flex: "none" }}>{mark[s.state][lang]}</span>
+                <span>{s.item[lang]}</span>
+              </div>
+            ))}
+            <p className="muted" style={{ marginTop: 4 }}>
+              {lang === "zh"
+                ? "当前版本离线运行：种子为随机模拟，收藏存在本设备，奖励在本地磁带验证通过后发放。"
+                : "This build runs offline: the seed is simulated, the collection lives on this device, and payouts follow a local tape verification."}
+            </p>
+          </div>
+          <div className="panel plain" style={{ width: 230 }}>
+            <h2>{lang === "zh" ? "试一试：验证最近一局" : "Try it: verify your last run"}</h2>
+            {last ? (
+              <>
+                <p className="muted">
+                  {last.hex.length / 2} {t("bytes", lang)} · {t(last.status as "cleared", lang)} · {last.fights_passed}/9
+                </p>
+                <div className="mono" style={{ maxHeight: 56, overflow: "hidden" }}>
+                  {last.hex}
+                </div>
+                <button
+                  className="btn gold"
+                  style={{ marginTop: 4 }}
+                  onClick={() => {
+                    const v = verifyHex(last.hex).verdict;
+                    setOut(v.ok && v.state_hash === last.state_hash ? `✔ ${t("verified", lang)}\n${v.state_hash}` : `✘ ${t("mismatch", lang)}`);
+                  }}
+                >
+                  {t("verify", lang)}
+                </button>
+                {out && (
+                  <div className={out.startsWith("✔") ? "orange mono" : "red"} style={{ whiteSpace: "pre-line" }}>
+                    {out}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="muted">{t("no_tapes", lang)}</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

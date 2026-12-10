@@ -1,0 +1,5 @@
+# Copied in by `npm run sync` from engine/ and art/out/
+public/embers.wasm
+public/atlas.png
+public/atlas.json
+public/bg/

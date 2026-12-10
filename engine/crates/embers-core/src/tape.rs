@@ -74,6 +74,29 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// Decodes one action from the start of `bytes`; returns it and the bytes used.
+pub fn decode_action(bytes: &[u8]) -> Result<(Action, usize), TapeError> {
+    let mut r = Reader { bytes, pos: 0 };
+    let op = r.u8()?;
+    let a = match op {
+        0x01 => Action::Play(r.u8()?),
+        0x02 => Action::Discard(r.u8()?),
+        0x03 => Action::Stoke,
+        0x04 => Action::Rake,
+        0x05 => Action::ExtraHand,
+        0x06 => Action::UseArcana { slot: r.u8()?, mask: r.u8()?, param: r.u8()? },
+        0x10 => Action::Buy(r.u8()?),
+        0x11 => Action::Sell(r.u8()?),
+        0x12 => Action::Reroll,
+        0x13 => Action::Reorder { from: r.u8()?, to: r.u8()? },
+        0x14 => Action::Repay(r.u8()?),
+        0x15 => Action::LeaveAuction,
+        0x30 => Action::Concede,
+        other => return Err(TapeError::UnknownAction(other)),
+    };
+    Ok((a, r.pos))
+}
+
 impl Tape {
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(110 + self.actions.len() * 2);
@@ -102,23 +125,9 @@ impl Tape {
         let loadout = r.take(n)?.to_vec();
         let mut actions = Vec::new();
         while r.pos < bytes.len() {
-            let op = r.u8()?;
-            actions.push(match op {
-                0x01 => Action::Play(r.u8()?),
-                0x02 => Action::Discard(r.u8()?),
-                0x03 => Action::Stoke,
-                0x04 => Action::Rake,
-                0x05 => Action::ExtraHand,
-                0x06 => Action::UseArcana { slot: r.u8()?, mask: r.u8()?, param: r.u8()? },
-                0x10 => Action::Buy(r.u8()?),
-                0x11 => Action::Sell(r.u8()?),
-                0x12 => Action::Reroll,
-                0x13 => Action::Reorder { from: r.u8()?, to: r.u8()? },
-                0x14 => Action::Repay(r.u8()?),
-                0x15 => Action::LeaveAuction,
-                0x30 => Action::Concede,
-                other => return Err(TapeError::UnknownAction(other)),
-            });
+            let (a, used) = decode_action(&bytes[r.pos..])?;
+            r.pos += used;
+            actions.push(a);
         }
         Ok(Tape { version, ruleset, block_hash, out_point, loadout, actions })
     }

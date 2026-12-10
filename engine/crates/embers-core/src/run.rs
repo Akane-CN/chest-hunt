@@ -171,6 +171,33 @@ impl Run {
         Ok(run)
     }
 
+    /// What the next Stoke would cost.
+    pub fn stoke_cost(&self) -> u32 {
+        let surcharge = if self.warden() == Some(2) { 1 } else { 0 };
+        2 + self.pending_stokes as u32 + surcharge
+    }
+
+    /// What the next reroll at the auction would cost.
+    pub fn reroll_cost(&self) -> u32 {
+        2 + self.rerolls
+    }
+
+    pub fn draw_len(&self) -> usize {
+        self.draw.len()
+    }
+
+    pub fn rakes_used(&self) -> u8 {
+        self.rakes
+    }
+
+    pub fn extra_hand_used(&self) -> bool {
+        self.extra_hand
+    }
+
+    pub fn collector(&self) -> Collector {
+        collector(self.fight)
+    }
+
     pub fn take_events(&mut self) -> Vec<Event> {
         match self.events.as_mut() {
             Some(e) => core::mem::take(e),
@@ -346,8 +373,7 @@ impl Run {
         if self.pending_stokes >= 3 {
             return Err(Error::LimitReached);
         }
-        let surcharge = if self.warden() == Some(2) { 1 } else { 0 };
-        let cost = 2 + self.pending_stokes as u32 + surcharge;
+        let cost = self.stoke_cost();
         self.pay(cost)?;
         self.pending_stokes += 1;
         self.stokes_total += 1;

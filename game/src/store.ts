@@ -1,0 +1,112 @@
+import { create } from "zustand";
+import type { Lang } from "./content";
+import type { Preview, State } from "./engine";
+
+export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings";
+
+export type Profile = {
+  lang: Lang;
+  volume: number;
+  speed: 1 | 2 | 4;
+  unlockAll: boolean;
+  /** Owned count of each Ledger card L1–L6 (stands in for xUDT balances). */
+  collection: number[];
+  shards: number;
+};
+
+export const DEFAULT_PROFILE: Profile = {
+  lang: navigator.language?.startsWith("zh") ? "zh" : "en",
+  volume: 0.7,
+  speed: 1,
+  unlockAll: false,
+  collection: [0, 0, 0, 0, 0, 0],
+  shards: 0,
+};
+
+/** The reward declared before the run: a Ledger card id (0–5). */
+export type Commission = { card: number };
+
+export type Payout = { kind: "card"; card: number; tier: "full" | "lower" } | { kind: "shards"; n: number } | { kind: "none" };
+
+export type TapeRecord = {
+  id: string;
+  date: number;
+  hex: string;
+  status: string;
+  fights_passed: number;
+  total_settlement: number;
+  embers: number;
+  debt: number;
+  state_hash: string;
+  loadout: number[];
+  commission: Commission | null;
+  payout: Payout | null;
+};
+
+export type RunMeta = { mode: "play" | "replay"; loadout: number[]; commission: Commission | null; actionsTotal?: number; actionIndex?: number };
+
+export type Tooltip = { x: number; y: number; top?: number; title: string; body?: string; color?: string } | null;
+export type Toast = { id: number; text: string; kind: "info" | "error" | "good" } | null;
+export type Modal =
+  | { kind: "arcana"; slot: number }
+  | { kind: "menu" }
+  | { kind: "info" }
+  | { kind: "concede" }
+  | null;
+
+type Store = {
+  screen: Screen;
+  prev: Screen;
+  profile: Profile;
+  history: TapeRecord[];
+  hasSaved: boolean;
+  run: RunMeta | null;
+  state: State | null;
+  selected: number[];
+  busy: boolean;
+  preview: Preview | null;
+  tooltip: Tooltip;
+  toast: Toast;
+  modal: Modal;
+  result: TapeRecord | null;
+  replayPaused: boolean;
+  set: (p: Partial<Store>) => void;
+  setProfile: (p: Partial<Profile>) => void;
+  go: (screen: Screen) => void;
+  notify: (text: string, kind?: "info" | "error" | "good") => void;
+};
+
+let toastId = 0;
+
+export const useStore = create<Store>((set, get) => ({
+  screen: "loading",
+  prev: "title",
+  profile: DEFAULT_PROFILE,
+  history: [],
+  hasSaved: false,
+  run: null,
+  state: null,
+  selected: [],
+  busy: false,
+  preview: null,
+  tooltip: null,
+  toast: null,
+  modal: null,
+  result: null,
+  replayPaused: false,
+  set: (p) => set(p),
+  setProfile: (p) => set({ profile: { ...get().profile, ...p } }),
+  go: (screen) => set({ prev: get().screen, screen, tooltip: null, modal: null }),
+  notify: (text, kind = "info") => {
+    const id = ++toastId;
+    set({ toast: { id, text, kind } });
+    setTimeout(() => {
+      if (get().toast?.id === id) set({ toast: null });
+    }, 2200);
+  },
+}));
+
+export const lang = () => useStore.getState().profile.lang;
+
+/** The cards the player may bring: owned ones, or all of them in testing mode. */
+export const owned = (p: Profile, id: number) => (p.unlockAll ? Math.max(1, p.collection[id]) : p.collection[id]);

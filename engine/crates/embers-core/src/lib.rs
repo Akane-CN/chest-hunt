@@ -18,7 +18,7 @@ pub mod tape;
 
 pub use cards::{evaluate, Card, HandType};
 pub use run::{Action, Error, Event, Phase, Run, RunResult, Status};
-pub use tape::{replay, ruleset_hash, Tape, TapeError};
+pub use tape::{decode_action, replay, ruleset_hash, Tape, TapeError};
 
 #[cfg(test)]
 mod tests;

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/embers-core", "crates/embers-sim"]
+members = ["crates/embers-core", "crates/embers-sim", "crates/embers-wasm"]
 resolver = "2"
 
 [workspace.package]
@@ -10,3 +10,6 @@ repository = "https://github.com/Akane-CN/embers"
 
 [profile.release]
 overflow-checks = true
+
+[profile.release.package.embers-wasm]
+opt-level = "s"
