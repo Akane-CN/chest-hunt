@@ -5,3 +5,4 @@ reports/e2e-local.png
 .env
 .env.*
 *.key
+reports/demo/*.webm

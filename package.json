@@ -7,7 +7,8 @@
     "typecheck": "tsc -p . && tsc -p web",
     "build:web": "vite build web",
     "e2e:local": "tsx scripts/e2e-local.ts",
-    "tlc-limit": "tsx scripts/tlc-limit.mts"
+    "tlc-limit": "tsx scripts/tlc-limit.mts",
+    "demo:record": "tsx scripts/demo-record.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
