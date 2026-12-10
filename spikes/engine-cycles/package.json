@@ -1,0 +1,13 @@
+{
+  "name": "engine-cycles-spike",
+  "private": true,
+  
+  "dependencies": {
+    "@ckb-ccc/core": "^1.24.0",
+    "@ckb-js-std/bindings": "^1.0.0",
+    "@ckb-js-std/core": "^1.0.1",
+    "ckb-testtool": "1.0.5",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.0"
+  }
+}

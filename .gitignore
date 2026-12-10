@@ -6,3 +6,5 @@ reports/e2e-local.png
 .env.*
 *.key
 reports/demo/*.webm
+spikes/*/node_modules/
+spikes/*/dist/
