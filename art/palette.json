@@ -1,0 +1,15 @@
+{
+  "_source": "Cinder Ledger GDD v0.1, section 09 colour system",
+  "k": { "name": "Lightless Black 无光黑", "hex": "#121117" },
+  "g": { "name": "Soot Grey 煤烟灰", "hex": "#272832" },
+  "w": { "name": "Rotwood Brown 腐木棕", "hex": "#48362E" },
+  "p": { "name": "Parchment Gold 古纸金", "hex": "#D5BF92" },
+  "r": { "name": "Covenant Red 契约红", "hex": "#A83F42" },
+  "t": { "name": "Wraith Green 幽魂绿", "hex": "#568C7C" },
+  "b": { "name": "Brass Gold 黄铜金", "hex": "#BA9255" },
+  "v": { "name": "Rite Purple 秘仪紫", "hex": "#78638F" },
+  "m": { "name": "Midnight Blue 午夜蓝", "hex": "#3F5579" },
+  "o": { "name": "Ember Orange 余烬橙", "hex": "#E6A34E" },
+  "s": { "name": "Moonlight Silver 月光银", "hex": "#B5BDC9" },
+  "h": { "name": "Bone White 骨白", "hex": "#E5DDC8" }
+}
