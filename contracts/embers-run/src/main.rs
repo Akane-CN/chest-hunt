@@ -2,7 +2,10 @@
 //!
 //! One script, two kinds of cell (layouts in `embers_core::cells`):
 //!
-//! - **Open**: a transaction may create run cells (kind 0) with valid data.
+//! - **Open**: a transaction may create run cells (kind 0) with valid data,
+//!   and for every Ledger card a run cell names, the transaction must spend at
+//!   least one of that card's tokens from the player's own lock (the player
+//!   holds the card; the tokens go back to the player in the same transaction).
 //! - **Close**: a transaction consumes one run cell and creates one result
 //!   cell (kind 1). The tape is in the witness's `input_type`. The script
 //!   checks that the tape belongs to this run cell (the block hash of the block
@@ -12,6 +15,10 @@
 //!   to be exactly what the replay gives.
 //! - **Burn**: result cells may be consumed with no output of this type, for
 //!   example by a reward claim, so that each result is paid at most once.
+//!
+//! The script's args name where the tokens live (`embers_core::cells::TokenConfig`):
+//! the mint lock's code hash and the xUDT script. The commission is not chosen
+//! by the player: it is drawn from the run seed and written into the result.
 //!
 //! Anything else fails. The rules version is compiled in: a new ruleset is a
 //! new binary, so the script's code hash names the rules.
@@ -24,8 +31,11 @@ use ckb_std::ckb_constants::Source;
 use ckb_std::ckb_types::prelude::*;
 use ckb_std::error::SysError;
 use ckb_std::ckb_types::packed::WitnessArgsReader;
-use ckb_std::high_level::{load_cell_data, load_header, load_input_out_point, load_witness, QueryIter};
-use embers_core::cells::{KIND_RESULT, KIND_RUN};
+use ckb_std::high_level::{
+    load_cell_data, load_cell_lock_hash, load_cell_type_hash, load_header, load_input_out_point, load_script, load_witness,
+    QueryIter,
+};
+use embers_core::cells::{udt_amount, TokenConfig, KIND_RESULT, KIND_RUN};
 use embers_core::rng::blake2b256;
 use embers_core::{replay, RunCell, Tape, TapeError};
 
@@ -44,6 +54,8 @@ enum Error {
     WrongOutPoint = 11,
     WrongLoadout = 12,
     ResultMismatch = 14,
+    BadArgs = 15,
+    CardNotHeld = 16,
     WrongVersion = 20,
     WrongRuleset = 21,
     BadLoadout = 22,
@@ -80,12 +92,22 @@ pub fn program_entry() -> i8 {
 }
 
 fn verify() -> Result<(), Error> {
+    // Code hash and args, read through a molecule reader (no cloned `Bytes`).
+    let script = load_script()?;
+    let script = script.as_reader();
+    let mut code_hash = [0u8; 32];
+    code_hash.copy_from_slice(script.code_hash().raw_data());
+    let config = TokenConfig::from_run_args(script.args().raw_data()).ok_or(Error::BadArgs)?;
+
     let inputs: Vec<Vec<u8>> = QueryIter::new(load_cell_data, Source::GroupInput).collect();
     let outputs: Vec<Vec<u8>> = QueryIter::new(load_cell_data, Source::GroupOutput).collect();
     match (inputs.len(), outputs.len()) {
         (0, n) if n > 0 => {
             for data in &outputs {
-                RunCell::decode(data).map_err(|_| Error::BadRunCell)?;
+                let run = RunCell::decode(data).map_err(|_| Error::BadRunCell)?;
+                for card in &run.loadout {
+                    holds(&run.player_lock_hash, &config.token_type_hash(&code_hash, *card))?;
+                }
             }
             Ok(())
         }
@@ -121,9 +143,27 @@ fn close(run_data: &[u8], result_data: &[u8]) -> Result<(), Error> {
     }
 
     let result = replay(&tape)?;
-    let expected = run.result_data(&op, &result, &blake2b256(&[tape_bytes]));
+    let expected = run.result_data(&op, &tape.seed(), &result, &blake2b256(&[tape_bytes]));
     if result_data != expected.as_slice() {
         return Err(Error::ResultMismatch);
     }
     Ok(())
+}
+
+/// The transaction spends at least one token of `token_type_hash` from `player`'s lock.
+fn holds(player: &[u8; 32], token_type_hash: &[u8; 32]) -> Result<(), Error> {
+    let mut i = 0;
+    loop {
+        match load_cell_type_hash(i, Source::Input) {
+            Ok(Some(t)) if &t == token_type_hash && &load_cell_lock_hash(i, Source::Input)? == player => {
+                if udt_amount(&load_cell_data(i, Source::Input)?).unwrap_or(0) > 0 {
+                    return Ok(());
+                }
+            }
+            Ok(_) => {}
+            Err(SysError::IndexOutOfBound) => return Err(Error::CardNotHeld),
+            Err(e) => return Err(e.into()),
+        }
+        i += 1;
+    }
 }

@@ -102,6 +102,7 @@ type Exports = {
   emb_verify_tape(p: number, n: number): number;
   emb_content(): number;
   emb_result_cell(run: number, runLen: number, outPoint: number, tape: number, tapeLen: number): number;
+  emb_commission(h: number): number;
 };
 
 const decoder = new TextDecoder();
@@ -179,6 +180,11 @@ export class Engine {
 
   verifyTape(bytes: Uint8Array): Verification {
     return this.withInput(bytes, (p, n) => this.json<Verification>(this.x.emb_verify_tape(p, n)));
+  }
+
+  /** The commission of a run: the Ledger card (0–5) drawn from its seed. */
+  commission(h: number): number {
+    return this.x.emb_commission(h);
   }
 
   /** The result cell data (hex) a run cell and its tape must produce on chain. */

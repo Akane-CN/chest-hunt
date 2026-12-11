@@ -259,14 +259,15 @@ Tape = header + action sequence, binary-encoded.
 
 ## 14. On-chain conventions (rules side)
 
-- **Ledger card ownership**: the starting Ledger cards must be card tokens the player actually holds in the run-opening transaction; the verification script checks them against the Cells referenced by the run-opening transaction.
-- **Reward tiers of the run commission** (the commission is written into the run Cell when the run starts):
+- **Ledger card ownership**: for every Ledger card a run brings, the run-opening transaction must spend at least one of that card's tokens from the player's own lock (the tokens go back to the player in the same transaction).
+- **The commission** is drawn from the run seed, not chosen: Common 70% (L1–L3), Rare 25% (L4–L5), Legendary 5% (L6). Nobody knows it before the block that commits the run Cell exists.
+- **Reward tiers of the run commission** (paid by burning the result Cell; the mint lock mints exactly this):
 
 | Result | Reward |
 | --- | --- |
-| Cleared with no Debt | Full |
-| Cleared with Debt | One tier lower |
-| Not cleared | For each Night passed, the per-Night reward stated in the commission |
+| Cleared with no Debt | The commission card |
+| Cleared with Debt | One tier lower: Legendary → a Rare, Rare → a Common (picked by the first byte of the final state hash), Common → 3 Ash shards |
+| Not cleared | 1 Ash shard per Night passed |
 
 - **Same-seed duel**: both sides use the same run seed, each with their own Ledger cards. Compare first whether the run was cleared, then accumulated Settlement, then remaining Embers; if still equal, it is a draw and each side's stake is returned.
 - If the ruleset hash in the tape header does not match the one built into the verification script, verification fails immediately.
@@ -315,6 +316,8 @@ From the GDD: the Clarity system, promotion and rituals, random events, chapters
 - The Brass Councillor's forced discard does not count for Ledger of the Dead; the Midnight Inspector requires all cards in hand when fewer than 5 remain; failing to pay for The Nameless Leaf extinguishes the run; Pyre does not draw replacements (Sections 8, 9, 10).
 - How the auction draws its lots and which random index it uses (Section 11).
 - The Use Arcana action carries three parameter bytes; the interim ruleset hash (Section 13).
+
+**On-chain conventions** (2026-12-11, no change to play): the commission is drawn from the run seed instead of being written by the player at opening; reward tiers spelled out; Ledger card ownership checked at opening (Section 14).
 
 **v0.3** (2026-12-10), balance from simulation:
 - Start with 20 Embers (was 25); fight rewards 3 / 3 / 5 (was 3 / 4 / 6); Shortfall settlement costs ⌈s × 30 / Due⌉ (was × 20).

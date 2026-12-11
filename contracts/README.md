@@ -1,72 +1,107 @@
 English | [中文](README.zh-CN.md)
 
-# Embers · on-chain verifier
+# Embers · on-chain scripts
 
-`embers-run` is a CKB type script that replays a run's tape on chain with the same Rust engine the browser runs as WebAssembly, and certifies the result in a cell. Anyone can check a result by re-running the same code.
+Two CKB scripts, built from the same Rust rules engine the browser runs as WebAssembly:
+
+- **`embers-run`** (type script) replays a run's tape on chain and certifies the result in a cell. It also checks, when a run opens, that the player holds the Ledger cards the run brings.
+- **`embers-mint`** (lock) guards the token mints. Each Ledger card and the Ash shards are xUDT tokens whose owner is this lock. Anyone can spend a mint cell without a signature, but only to mint exactly what the result cells burned in the same transaction earn. No operator holds a key that can mint.
 
 ## Deployed on testnet
 
-| | |
+| | Code hash (data hash of the binary) | Cell dep | Size |
+| --- | --- | --- | --- |
+| `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` index 0 | 46,120 B |
+| `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` index 1 | 26,320 B |
+| xUDT (standard, by type id) | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` index 0 | |
+
+Both scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`.
+
+Run type script args: `embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type` (65 bytes).
+
+| Token | xUDT type hash |
 | --- | --- |
-| Code hash (data hash of the binary) | `0xe70628d2dab44fd507d3550ab83da8576e4c7c1e34f2550e6e6ab51458db8c0c` |
-| Hash type | `data2` (CKB-VM v2) |
-| Cell dep | `0x42863a7ffbc93978c8206f053cb8d068300d4219f41855154b4e8a5d9a2d30ac` index 0, dep type `code` |
-| Rules version | 3 |
-| Binary | 42,304 bytes |
+| L1 Star Chart Fragment | `0xb307f6f9…a81d` |
+| L2 Brass Gear | `0xfb3fa983…dc0c` |
+| L3 Vigil Candle | `0x40fef746…0fc6` |
+| L4 Ledger of the Dead | `0x548aae7b…70a9` |
+| L5 Mirrored Contract | `0x01f255b5…6a6b` |
+| L6 The Nameless Leaf | `0xb7395236…caaa` |
+| Ash shard | `0x4a634667…f3a2` |
 
-The script is referenced by its data hash, not a type id: the code hash names exactly this binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. Record: [deployments/testnet.json](deployments/testnet.json). End-to-end run on testnet: [reports/chain-e2e.json](../reports/chain-e2e.json).
+End-to-end on testnet: [reports/chain-e2e.json](../reports/chain-e2e.json).
 
-## How a run goes on chain
+## A run on chain
 
-1. **Open.** A transaction creates a *run cell* with this type and the player's lock. Its data names the rules version, the player's lock hash, the commission and the starting Ledger cards (layout in [`embers-core/src/cells.rs`](../engine/crates/embers-core/src/cells.rs)).
-2. **Seed.** The seed is BLAKE2b of the hash of the block that committed the run cell and the run cell's out point (RULES §12). Nobody knows it before the block exists, and the game cannot choose it.
+1. **Open.** A transaction creates a *run cell* (type `embers-run`, the player's lock). Its data names the rules version, the player's lock hash and the starting Ledger cards. For each card, the transaction must spend at least one of that card's tokens from the player's own lock; the tokens go back to the player in the same transaction.
+2. **Seed and commission.** The seed is BLAKE2b of the hash of the block that committed the run cell and the run cell's out point (RULES §12). The commission is drawn from that seed: Common 70%, Rare 25%, Legendary 5%. Nobody knows either before the block exists.
 3. **Play.** Off chain, in the browser. Every action is 1–4 bytes on the tape.
-4. **Close.** A transaction consumes the run cell and creates one *result cell* of the same type. The tape goes in the witness (`WitnessArgs.input_type`), and the opening block goes in `header_deps`. The script checks:
-   - the tape's block hash is the hash of the block that committed the run cell;
-   - the tape's out point is the run cell's out point;
-   - the tape's rules version and Ledger cards are the run cell's;
-   - the whole tape replays legally to the end;
-   - the result cell's data is byte for byte what the replay gives: status, fights passed, Embers, Debt, settlement, final state hash and tape hash.
-5. **Burn.** Result cells can be consumed with no output of this type, for example by a reward claim, so that each result is paid at most once.
+4. **Close.** A transaction consumes the run cell and creates one *result cell* of the same type. The tape goes in the witness (`WitnessArgs.input_type`) and the opening block in `header_deps`. `embers-run` checks that the tape belongs to this run cell (block, out point, Ledger cards, rules version), replays all of it, and requires the result cell's data to be byte for byte what the replay gives: commission, status, fights passed, Embers, Debt, settlement, final state hash, tape hash.
+5. **Claim.** A transaction burns the result cell and spends the mint cell of the token it pays. `embers-mint` requires the mint cell to come back (same lock, no less capacity, no type, no data). It also requires the outputs to mint exactly the payout, to the player's lock:
 
-Anything else fails: a run cell cannot disappear without its result, and a result cell cannot be created without closing a run.
+| Result | Payout |
+| --- | --- |
+| Cleared with no Debt | 1 × the commission card |
+| Cleared with Debt | One tier lower: Legendary → a Rare, Rare → a Common (picked by the first byte of the final state hash), Common → 3 Ash shards |
+| Not cleared | 1 Ash shard per Night passed (every 3 fights) |
+
+Without its mint cell in the inputs, xUDT refuses any minting. Burning the result cell makes sure each result is paid once. Both rules live in [`embers-core/src/cells.rs`](../engine/crates/embers-core/src/cells.rs), shared by the scripts, the tests and the browser.
 
 ## Exit codes
 
-| Code | Meaning |
-| --- | --- |
-| 1 | syscall error (for example, the opening block missing from `header_deps`) |
-| 5 | transaction shape not allowed |
-| 6 | invalid run cell data |
-| 8 | no tape in the witness |
-| 9 | tape cannot be decoded |
-| 10 | tape not seeded by the block that committed the run cell |
-| 11 | tape seeded by another run cell |
-| 12 | tape's Ledger cards or rules version differ from the run cell's |
-| 14 | result cell is not what the replay gives |
-| 20–25 | replay refused the tape: wrong version, wrong ruleset, bad Ledger cards, illegal action, actions after the end, run unfinished |
+| Code | Script | Meaning |
+| --- | --- | --- |
+| 1 | both | syscall error (for example, the opening block missing from `header_deps`) |
+| 5 | run | transaction shape not allowed |
+| 6 | run | invalid run cell data |
+| 8, 9 | run | no tape in the witness; tape cannot be decoded |
+| 10 | run | tape not seeded by the block that committed the run cell |
+| 11 | run | tape seeded by another run cell |
+| 12 | run | tape's Ledger cards or rules version differ from the run cell's |
+| 14 | run | result cell is not what the replay gives |
+| 15 | run | bad script args |
+| 16 | run | a Ledger card the run brings is not held by the player |
+| 20–25 | run | replay refused the tape: wrong version, wrong ruleset, bad Ledger cards, illegal action, actions after the end, run unfinished |
+| 30 | mint | bad args |
+| 31 | mint | mint cell not given back as it was |
+| 32 | mint | the claim spends existing tokens of this kind |
+| 33 | mint | token cell data too short |
+| 34 | mint | tokens minted to someone nothing is owed to |
+| 35 | mint | minted amount differs from what is owed |
+| 36 | mint | unreadable result cell |
 
 ## Cost
 
-A whole run replays in about 0.7–1.1 M cycles in the tests; on testnet, closing a cleared 9-fight run took 2.71 M cycles in total, signature check included. The earlier TypeScript engine took about 30 M cycles in ckb-js-vm for the same work.
+A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes about 0.11 M. On testnet, closing a cleared 9-fight run took 2.71 M cycles including the signature check. The earlier TypeScript engine needed about 30 M cycles in ckb-js-vm for the replay alone.
 
 ## Build and test
 
 ```bash
-(cd embers-run && cargo build --release)   # needs clang and the riscv64imac-unknown-none-elf target
+(cd embers-run && cargo build --release)    # needs clang and the riscv64imac-unknown-none-elf target
+(cd embers-mint && cargo build --release)
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-The tests run the binary in CKB-VM through ckb-testtool with real transactions: honest closes of whole runs (with cycles), a forged result, a tampered tape, a tape seeded by another block or another run cell, other Ledger cards, a missing header dep, invalid run cells, and burning results.
+The tests run both binaries and the real xUDT binary (`tests/deps/xudt_rce`, the one deployed on testnet, from [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts), MIT) in CKB-VM through ckb-testtool. They cover:
 
-On-chain scripts in [`scripts/chain/`](../scripts/chain/): `deploy.mts` deploys the binary; `e2e.mts` opens a run on testnet, plays it with the WebAssembly engine, shows that the node refuses a forged result, closes it honestly and reads the result cell back.
+- honest closes of whole runs (with cycles), and every way a close can be wrong;
+- opening with and without the cards held, including someone else's card and the wrong card;
+- honest claims of a card and of shards for several players at once;
+- claims that mint too much, mint to the wrong lock, keep the mint cell, mint with nothing burned, or mint the wrong token;
+- xUDT refusing to mint without the mint cell;
+- a whole close-then-claim flow.
 
-Built with rustc 1.97.0 and clang 18; another toolchain may not give a byte-identical binary, so compare the data hash of your build before relying on it.
+On-chain scripts in [`scripts/chain/`](../scripts/chain/):
 
-Build notes: CKB-VM has no atomic instructions, so the script reads the witness through a molecule reader and never clones a `bytes::Bytes` (whose reference count is atomic); the linker drops the unwind tables (`discard.ld`), about 6 KB of capacity.
+- `deploy.mts` deploys both binaries and creates one mint cell per token.
+- `e2e.mts` plays runs on testnet until one wins a card, opens a run that brings that card, and shows the node refusing a forged result, an over-mint and a card not held.
 
-## Not yet checked on chain
+Built with rustc 1.97.0 and clang 18. Another toolchain may not give a byte-identical binary, so compare the data hash of your own build before relying on it.
 
-- That the player holds the Ledger cards named in the run cell (planned: check the card tokens in the opening transaction).
-- Paying the commission (planned: a reward claim that burns the result cell and releases the card token).
-- A player can try a seed offline many times before closing; the result is still exactly what the tape says, but the best line can be searched. Duels on a shared seed and time limits are the planned answer.
+Build notes: CKB-VM has no atomic instructions, so the scripts read molecule data through readers and never clone a `bytes::Bytes` (its reference count is atomic). Script hashes are computed without the molecule library (`cells::script_hash`, checked against ckb-types in the tests). The linker drops the unwind tables (`discard.ld`), about 6 KB of capacity per script.
+
+## Not yet
+
+- Delivering rewards to a newcomer with no CKB: the reward cell needs about 142 CKB of capacity. The planned answer is the claim-cell delivery from Chest Hunt.
+- The browser opening, closing and claiming through a wallet. Today the scripts in `scripts/chain/` do it with a test key.
+- A player can try a seed offline many times before closing. The result is still exactly what the tape says, but the best line can be searched. Same-seed duels and time limits are the planned answer.

@@ -5,19 +5,22 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-export const SCRIPT_BIN = join(root, "contracts/embers-run/target/riscv64imac-unknown-none-elf/release/embers-run");
+export const RUN_BIN = join(root, "contracts/embers-run/target/riscv64imac-unknown-none-elf/release/embers-run");
+export const MINT_BIN = join(root, "contracts/embers-mint/target/riscv64imac-unknown-none-elf/release/embers-mint");
 export const DEPLOYMENT = join(root, "contracts/deployments/testnet.json");
 export const EXPLORER = "https://testnet.explorer.nervos.org";
+export const TOKEN_NAMES = ["L1 Star Chart Fragment", "L2 Brass Gear", "L3 Vigil Candle", "L4 Ledger of the Dead", "L5 Mirrored Contract", "L6 The Nameless Leaf", "Ash shard"];
 
+type Dep = { txHash: string; index: number; depType: "code" };
 export type Deployment = {
-  script: "embers-run";
   network: "testnet";
   rulesVersion: number;
-  codeHash: string;
-  hashType: "data2";
-  cellDep: { txHash: string; index: number; depType: "code" };
-  size: number;
+  run: { codeHash: string; hashType: "data2"; args: string; cellDep: Dep; size: number };
+  mint: { codeHash: string; hashType: "data2"; cellDep: Dep; size: number };
+  xudt: { codeHash: string; hashType: "type"; cellDep: Dep };
+  tokens: { token: number; name: string; mintLockArgs: string; mintLockHash: string; typeHash: string }[];
   deployedAt: string;
+  previous?: unknown[];
 };
 
 export function setup() {
@@ -37,16 +40,27 @@ export function saveDeployment(d: Deployment) {
   writeFileSync(DEPLOYMENT, JSON.stringify(d, null, 2) + "\n");
 }
 
-export function runType(d: Deployment) {
-  return ccc.Script.from({ codeHash: d.codeHash, hashType: d.hashType, args: "0x" });
+export const dep = (d: Dep) => ccc.CellDep.from({ outPoint: { txHash: d.txHash, index: d.index }, depType: d.depType });
+export const runType = (d: Deployment) => ccc.Script.from({ codeHash: d.run.codeHash, hashType: d.run.hashType, args: d.run.args });
+export const mintLock = (d: Deployment, token: number) =>
+  ccc.Script.from({ codeHash: d.mint.codeHash, hashType: d.mint.hashType, args: d.tokens[token].mintLockArgs });
+export const tokenType = (d: Deployment, token: number) =>
+  ccc.Script.from({ codeHash: d.xudt.codeHash, hashType: d.xudt.hashType, args: d.tokens[token].mintLockHash });
+export const allDeps = (d: Deployment) => [dep(d.run.cellDep), dep(d.mint.cellDep), dep(d.xudt.cellDep)];
+
+/** Mint lock args: run code hash ‖ xUDT code hash ‖ xUDT hash type ‖ token (embers_core::cells::mint_lock_args). */
+export function mintLockArgs(runCodeHash: string, xudtCodeHash: string, xudtHashType: number, token: number) {
+  return ccc.hexFrom(ccc.bytesConcat(runCodeHash, xudtCodeHash, [xudtHashType, token]));
 }
+
+export const u128le = (n: bigint) => ccc.numLeToBytes(n, 16);
 
 export async function send(signer: ccc.Signer, tx: ccc.Transaction, label: string) {
   await tx.completeFeeBy(signer, 1000);
   const hash = await signer.sendTransaction(tx);
   console.log(`${label}: ${hash}`);
   console.log(`  ${EXPLORER}/transaction/${hash}`);
-  await signer.client.waitTransaction(hash, 0, 300_000);
+  await signer.client.waitTransaction(hash, 0, 600_000);
   const res = await signer.client.getTransaction(hash);
   console.log(`  committed in block ${res?.blockNumber} ${res?.blockHash}`);
   return { hash, blockHash: res!.blockHash! };

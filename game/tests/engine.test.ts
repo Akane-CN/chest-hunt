@@ -72,13 +72,15 @@ describe("embers.wasm", () => {
     const decoded = engine.decodeTape(tape);
     if (!("actions" in decoded)) throw new Error("bad tape");
     const outPoint = new Uint8Array(36).fill(7);
-    const run = new Uint8Array([0, 3, ...new Uint8Array(32).fill(9), 3, 2, 0, 4]);
+    const run = new Uint8Array([0, 3, ...new Uint8Array(32).fill(9), 2, 0, 4]);
     const rc = engine.resultCell(run, outPoint, tape);
     expect("data" in rc).toBe(true);
     if ("data" in rc) {
       expect(rc.data.slice(0, 2)).toBe("01");
-      expect(rc.data.length / 2).toBe(run.length + 36 + 1 + 1 + 4 + 4 + 8 + 32 + 32);
+      expect(rc.data.length / 2).toBe(run.length + 36 + 1 + 1 + 1 + 4 + 4 + 8 + 32 + 32);
       expect(rc.data.slice(-64 - 64, -64)).toBe(engine.result(h)!.state_hash);
+      // The commission byte follows the out point and is the one drawn from the seed.
+      expect(parseInt(rc.data.slice((run.length + 36) * 2, (run.length + 37) * 2), 16)).toBe(engine.commission(h));
     }
     expect("error" in engine.resultCell(new Uint8Array([0, 3]), outPoint, tape)).toBe(true);
   });

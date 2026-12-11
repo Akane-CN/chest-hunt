@@ -18,7 +18,7 @@ pub mod run;
 pub mod tape;
 
 pub use cards::{evaluate, Card, HandType};
-pub use cells::{CellError, RunCell};
+pub use cells::{CellError, ResultCell, RunCell, TokenConfig};
 pub use run::{Action, Error, Event, Phase, Run, RunResult, Status};
 pub use tape::{decode_action, replay, ruleset_hash, Tape, TapeError};
 

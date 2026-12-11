@@ -7,8 +7,8 @@ const STEPS: { title: { en: string; zh: string }; body: { en: string; zh: string
   {
     title: { en: "1 · Open a run", zh: "1 · 开局" },
     body: {
-      en: "The run-opening transaction creates a run Cell that records your Ledger cards and the commission. The block hash plus the Cell's out point give the seed, so nobody — not even the game — can pick the deck order.",
-      zh: "开局交易创建一个对局 Cell，记下你带的账本卡和本局委托。区块哈希加上这个 Cell 的 out point 生成种子，谁都无法挑选牌序，包括游戏方。",
+      en: "The run-opening transaction creates a run Cell that records your Ledger cards; the script checks you hold their tokens. The block hash plus the Cell's out point give the seed, and the seed draws the commission, so nobody — not even the game — can pick the deck order or the reward.",
+      zh: "开局交易创建一个对局 Cell，记下你带的账本卡，脚本会检查你确实持有这些卡的代币。区块哈希加上这个 Cell 的 out point 生成种子，种子再抽出本局委托，所以谁都无法挑选牌序或奖励，包括游戏方。",
     },
   },
   {
@@ -28,8 +28,8 @@ const STEPS: { title: { en: string; zh: string }; body: { en: string; zh: string
   {
     title: { en: "4 · Get paid, even with no wallet", zh: "4 · 领奖：没有钱包也能收" },
     body: {
-      en: "A verified tape releases the commission: a Ledger card token (xUDT). It is delivered through a claim cell, so a newcomer with no CKB can receive it; if nobody claims it before expiry, it returns to the payer — the mechanism proven in Chest Hunt with Fiber hold invoices.",
-      zh: "验证通过的磁带释放本局委托：一枚账本卡代币（xUDT）。它经 claim cell 发放，没有 CKB 的新玩家也能领取；过期无人领取则退回付款方——这套机制已在「宝箱猎人」里用 Fiber hold invoice 跑通。",
+      en: "Burning the result Cell releases the commission: a Ledger card token (xUDT). Its mint is a lock that needs no key: anyone may use it, but only to mint exactly what burned results earn. Next: delivery through a claim cell, so a newcomer with no CKB can receive it — the mechanism proven in Chest Hunt.",
+      zh: "销毁结果 Cell 就能领到本局委托：一枚账本卡代币（xUDT）。它的铸币权是一个不需要私钥的 lock：谁都能用，但只能铸出销毁的结果应得的数量。下一步：经 claim cell 发放，让没有 CKB 的新玩家也能领取——这套机制已在「宝箱猎人」里跑通。",
     },
   },
 ];
@@ -42,7 +42,8 @@ const STATUS: { item: { en: string; zh: string }; state: "done" | "wip" | "plan"
   { item: { en: "Claim cell + Fiber hold invoice payouts (Chest Hunt, testnet e2e)", zh: "Claim cell + Fiber hold invoice 发奖（宝箱猎人，测试网端到端）" }, state: "done" },
   { item: { en: "Verifier script on testnet: replays the tape, certifies the result in a cell", zh: "验证脚本已上测试网：重放磁带，把结果认证进 Cell" }, state: "done" },
   { item: { en: "This game opening and closing runs on chain from the browser (wallet)", zh: "游戏在浏览器里直接开局、结束上链（钱包）" }, state: "wip" },
-  { item: { en: "Ledger cards as xUDT tokens; commission paid on chain", zh: "账本卡上链为 xUDT 代币；委托奖励链上发放" }, state: "plan" },
+  { item: { en: "Ledger cards and Ash shards as xUDT tokens; commission minted on chain by a keyless mint lock", zh: "账本卡与灰烬碎片上链为 xUDT 代币；委托奖励由无私钥的铸币 lock 链上发放" }, state: "done" },
+  { item: { en: "Opening a run checks the Ledger card tokens you hold", zh: "开局时检查你持有的账本卡代币" }, state: "done" },
   { item: { en: "Same-seed duels with card stakes; card trading (L1 sale lock / Fiber)", zh: "同种子对决押卡；卡牌交易（L1 挂单锁 / Fiber）" }, state: "plan" },
 ];
 

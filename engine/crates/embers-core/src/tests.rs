@@ -274,3 +274,61 @@ fn an_empty_hand_and_pile_ends_the_fight() {
     assert_eq!(run.phase, Phase::Auction);
     assert_eq!((run.embers, run.debt), (0, 5));
 }
+
+// ------------------------------------------------------------------ cells
+
+use crate::cells::{commission, payout, ResultCell, RunCell, SHARD_TOKEN};
+
+fn sample_result(status: Status, fights: u8, debt: u32, first_hash_byte: u8) -> (RunCell, Vec<u8>) {
+    let run = RunCell { rules_version: RULES_VERSION, player_lock_hash: [3; 32], loadout: vec![1, 5] };
+    let mut state_hash = [9u8; 32];
+    state_hash[0] = first_hash_byte;
+    let r = RunResult { status, fights_passed: fights, embers: 12, debt, total_settlement: 123_456, state_hash };
+    let data = run.result_data(&[4; 36], &[8; 32], &r, &[5; 32]);
+    (run, data)
+}
+
+#[test]
+fn result_cells_round_trip() {
+    let (run, data) = sample_result(Status::Cleared, 9, 0, 0);
+    let r = ResultCell::decode(&data).unwrap();
+    assert_eq!(r.run, run);
+    assert_eq!((r.out_point, r.commission, r.status, r.fights_passed), ([4; 36], commission(&[8; 32]), 0, 9));
+    assert_eq!((r.embers, r.debt, r.total_settlement, r.tape_hash), (12, 0, 123_456, [5; 32]));
+    assert!(ResultCell::decode(&data[..data.len() - 1]).is_err());
+    assert!(RunCell::decode(&run.encode()).is_ok());
+    assert!(RunCell::decode(&data).is_err());
+}
+
+#[test]
+fn payouts_follow_the_commission_tiers() {
+    let pay = |status, fights, debt, commission_id: u8, b0| {
+        let (_, data) = sample_result(status, fights, debt, b0);
+        let mut r = ResultCell::decode(&data).unwrap();
+        r.commission = commission_id;
+        payout(&r)
+    };
+    assert_eq!(pay(Status::Cleared, 9, 0, 5, 0), Some((5, 1)));
+    assert_eq!(pay(Status::Cleared, 9, 2, 5, 7), Some((4, 1)));
+    assert_eq!(pay(Status::Cleared, 9, 2, 3, 7), Some((1, 1)));
+    assert_eq!(pay(Status::Cleared, 9, 2, 0, 7), Some((SHARD_TOKEN, 3)));
+    assert_eq!(pay(Status::Extinguished, 7, 0, 5, 0), Some((SHARD_TOKEN, 2)));
+    assert_eq!(pay(Status::Conceded, 2, 0, 5, 0), None);
+}
+
+#[test]
+fn commission_draw_is_roughly_70_25_5() {
+    let mut tiers = [0u32; 3];
+    for i in 0..20_000u32 {
+        let mut seed = [0u8; 32];
+        seed[..4].copy_from_slice(&i.to_le_bytes());
+        match commission(&seed) {
+            0..=2 => tiers[0] += 1,
+            3 | 4 => tiers[1] += 1,
+            _ => tiers[2] += 1,
+        }
+    }
+    assert!((13_600..14_400).contains(&tiers[0]), "{tiers:?}");
+    assert!((4_600..5_400).contains(&tiers[1]), "{tiers:?}");
+    assert!((800..1_200).contains(&tiers[2]), "{tiers:?}");
+}

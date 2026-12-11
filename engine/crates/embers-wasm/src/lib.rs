@@ -483,9 +483,15 @@ pub unsafe extern "C" fn emb_result_cell(run: *const u8, run_len: usize, out_poi
         let tape_bytes = slice(tape, tape_len);
         let t = Tape::decode(tape_bytes).map_err(tape_error)?;
         let r = embers_core::replay(&t).map_err(tape_error)?;
-        let data = cell.result_data(&op, &r, &embers_core::rng::blake2b256(&[tape_bytes]));
+        let data = cell.result_data(&op, &t.seed(), &r, &embers_core::rng::blake2b256(&[tape_bytes]));
         Ok::<String, String>(format!("{{\"data\":\"{}\"}}", hex(&data)))
     })()
     .unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"));
     out(json.into_bytes())
+}
+
+/// The run's commission: the Ledger card (0–5) drawn from its seed, or -1.
+#[no_mangle]
+pub extern "C" fn emb_commission(h: u32) -> i32 {
+    with_game(h, |g| embers_core::cells::commission(&g.tape.seed()) as i32).unwrap_or(-1)
 }

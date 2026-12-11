@@ -49,15 +49,6 @@ function random(n: number) {
   return b;
 }
 
-/** Declares the commission for the next run: a Ledger card, Common 70% / Rare 25% / Legendary 5%. */
-export function drawCommission(): Commission {
-  const r = random(2);
-  const roll = r[0] % 100;
-  if (roll < 70) return { card: r[1] % 3 };
-  if (roll < 95) return { card: 3 + (r[1] % 2) };
-  return { card: 5 };
-}
-
 function begin(blockHash: Uint8Array, outPoint: Uint8Array, loadout: number[]) {
   if (handle >= 0) engine.drop(handle);
   handle = engine.newRun(blockHash, outPoint, loadout);
@@ -65,14 +56,18 @@ function begin(blockHash: Uint8Array, outPoint: Uint8Array, loadout: number[]) {
   engine.events(handle);
 }
 
-export function newRun(loadout: number[], commission: Commission | null) {
+export function newRun(loadout: number[]) {
   stopReplay();
   // Off chain the seed source is random; on chain it is the run-opening block hash and the run Cell's out point.
   begin(random(32), random(36), loadout);
   const state = engine.state(handle);
+  // The commission is drawn from the seed, as on chain: nobody can choose it.
+  const commission: Commission = { card: engine.commission(handle) };
   st().set({ run: { mode: "play", loadout, commission }, state, selected: [], preview: null, busy: false, result: null, modal: null });
   persistCurrent();
   st().go("game");
+  const l = st().profile.lang;
+  st().notify(`${l === "zh" ? "本局委托" : "Commission"}: ${PAGES[commission.card].name[l]}`, "good");
 }
 
 function rebuild(hex: string): { actions: number[][]; loadout: number[] } | null {

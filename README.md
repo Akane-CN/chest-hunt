@@ -2,7 +2,7 @@ English | [中文](README.zh-CN.md)
 
 # Chest Hunt
 
-> **The project has been renamed Embers (余烬).** This repository was originally called chest-hunt. "Chest Hunt" validated the underlying mechanism: a new player can receive a Fiber payment without any preparation, and money nobody claims is refunded automatically. The actual competition entry is the deck-building game *Embers*, built on the same mechanism; see [docs/RULES.md](docs/RULES.md) for its rules, [game/](game/) for the playable client and [engine/](engine/) for the Rust rules engine and [contracts/](contracts/README.md) for the on-chain verifier (deployed on testnet). The rest of this page describes the Chest Hunt stage and is kept as a demonstration of the mechanism.
+> **The project has been renamed Embers (余烬).** This repository was originally called chest-hunt. "Chest Hunt" validated the underlying mechanism: a new player can receive a Fiber payment without any preparation, and money nobody claims is refunded automatically. The actual competition entry is the deck-building game *Embers*, built on the same mechanism; see [docs/RULES.md](docs/RULES.md) for its rules, [game/](game/) for the playable client and [engine/](engine/) for the Rust rules engine and [contracts/](contracts/README.md) for the on-chain scripts: tape verification, Ledger card tokens and commission payouts (deployed on testnet). The rest of this page describes the Chest Hunt stage and is kept as a demonstration of the mechanism.
 
 **The official side slips an unopened chest into your hands: you need nothing in advance, no CKB and no Fiber channel, and opening it pays you for real; leave it unopened and the chest flies back to the official treasury when it expires.**
 

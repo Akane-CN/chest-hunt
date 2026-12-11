@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PAGES } from "../content";
-import { craft, drawCommission, newRun } from "../game";
+import { craft, newRun } from "../game";
 import { t } from "../i18n";
 import { owned, useStore } from "../store";
 import { Sprite } from "./Sprite";
@@ -11,16 +11,13 @@ export function LedgerScreen() {
   const { profile, go, notify } = useStore();
   const lang = profile.lang;
   const [picked, setPicked] = useState<number[]>([]);
-  const [commission] = useState(drawCommission);
   const [hover, setHover] = useState<number | null>(null);
-  const info = PAGES[hover ?? commission.card];
+  const info = PAGES[hover ?? picked[picked.length - 1] ?? 0];
 
   const toggle = (id: number) => {
     if (owned(profile, id) <= 0) return;
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 3 ? p : [...p, id].sort()));
   };
-  const comm = PAGES[commission.card];
-  const lower = comm.rarity === "legendary" ? t("rare", lang) : comm.rarity === "rare" ? t("common", lang) : `3 ${t("shard", lang)}`;
 
   return (
     <div className="screen dim" style={{ backgroundImage: "url(bg/night-1.png)" }}>
@@ -77,20 +74,18 @@ export function LedgerScreen() {
           </p>
         </div>
         <div className="panel" style={{ flex: 1, height: 96 }}>
-          <div className="row" style={{ alignItems: "flex-start" }}>
-            <Sprite k={comm.art} style={{ border: `1px solid ${RARITY_COLOR[comm.rarity]}` }} />
-            <div className="col" style={{ gap: 2 }}>
-              <h2>{t("commission", lang)}</h2>
-              <div>
-                {t("comm_full", lang)}: <span style={{ color: RARITY_COLOR[comm.rarity] }}>{comm.name[lang]}</span>
-              </div>
-              <div className="muted">
-                {t("comm_debt", lang)}: {lower}
-              </div>
-              <div className="muted">
-                {t("comm_night", lang)}: 1 {t("shard", lang)}
-              </div>
-            </div>
+          <h2>{t("commission", lang)}</h2>
+          <p className="muted">
+            {lang === "zh"
+              ? "开局后由本局种子抽取（普通 70% / 稀有 25% / 传说 5%），谁都选不了。"
+              : "Drawn from the run seed when the run opens (Common 70% / Rare 25% / Legendary 5%); nobody can choose it."}
+          </p>
+          <div>{t("comm_full", lang)}: {lang === "zh" ? "委托的那张卡" : "the commission card"}</div>
+          <div className="muted">
+            {t("comm_debt", lang)}: {lang === "zh" ? "降一档（普通降为 3 片碎片）" : "one tier lower (a Common becomes 3 shards)"}
+          </div>
+          <div className="muted">
+            {t("comm_night", lang)}: 1 {t("shard", lang)}
           </div>
         </div>
       </div>
@@ -98,7 +93,7 @@ export function LedgerScreen() {
         <span className="muted grow">
           {t("seed_source", lang)}: {t("seed_sim", lang)}
         </span>
-        <button className="btn orange" style={{ padding: "6px 18px" }} onClick={() => newRun(picked, commission)}>
+        <button className="btn orange" style={{ padding: "6px 18px" }} onClick={() => newRun(picked)}>
           {t("begin", lang)}
         </button>
       </div>

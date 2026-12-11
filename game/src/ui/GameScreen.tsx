@@ -150,6 +150,11 @@ function GameModals() {
   if (modal.kind === "info")
     return (
       <Modal onClose={close} width={340}>
+        {run?.commission && (
+          <p className="orange">
+            {t("commission", lang)}: {PAGES[run.commission.card].name[lang]} · {t(PAGES[run.commission.card].rarity, lang)}
+          </p>
+        )}
         <div className="row">
           <h2 className="grow">{lang === "zh" ? "牌型等级" : "Hand levels"}</h2>
           <button className="btn" onClick={close}>

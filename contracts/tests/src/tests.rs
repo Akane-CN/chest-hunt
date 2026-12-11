@@ -1,34 +1,90 @@
 use ckb_testtool::builtin::ALWAYS_SUCCESS;
+use ckb_testtool::ckb_hash::blake2b_256;
 use ckb_testtool::ckb_types::bytes::Bytes;
-use ckb_testtool::ckb_types::core::{HeaderBuilder, HeaderView, TransactionBuilder, TransactionView};
+use ckb_testtool::ckb_types::core::{HeaderBuilder, HeaderView, ScriptHashType, TransactionBuilder, TransactionView};
 use ckb_testtool::ckb_types::packed::{CellInput, CellOutput, OutPoint, Script, WitnessArgs};
 use ckb_testtool::ckb_types::prelude::*;
 use ckb_testtool::context::Context;
+use embers_core::cells::{mint_lock_args, payout, script_hash, ResultCell, TokenConfig, SHARD_TOKEN};
 use embers_core::content::RULES_VERSION;
 use embers_core::rng::blake2b256;
 use embers_core::{replay, Action, Phase, Run, RunCell, Tape};
 
 const MAX_CYCLES: u64 = 3_500_000_000;
-const SCRIPT: &str = "../embers-run/target/riscv64imac-unknown-none-elf/release/embers-run";
+const RUN_BIN: &str = "../embers-run/target/riscv64imac-unknown-none-elf/release/embers-run";
+const MINT_BIN: &str = "../embers-mint/target/riscv64imac-unknown-none-elf/release/embers-mint";
+/// xUDT (ckb-production-scripts xudt_rce), the binary deployed on testnet.
+const XUDT_BIN: &str = "deps/xudt_rce";
+const DATA1: u8 = 2;
 
 struct Env {
     ctx: Context,
-    lock: Script,
-    ty: Script,
+    run_type: Script,
+    run_code_hash: [u8; 32],
+    config: TokenConfig,
+    mint_op: OutPoint,
+    xudt_op: OutPoint,
+    lock_op: OutPoint,
+}
+
+fn read(path: &str) -> Bytes {
+    std::fs::read(path).unwrap_or_else(|_| panic!("missing {path}: build the scripts first")).into()
 }
 
 fn env() -> Env {
     let mut ctx = Context::default();
-    let bin: Bytes = std::fs::read(SCRIPT).expect("build ../embers-run first").into();
-    let script_op = ctx.deploy_cell(bin);
+    let (run_bin, mint_bin, xudt_bin) = (read(RUN_BIN), read(MINT_BIN), read(XUDT_BIN));
+    let config = TokenConfig { mint_code_hash: blake2b_256(&mint_bin), xudt_code_hash: blake2b_256(&xudt_bin), xudt_hash_type: DATA1 };
+    let run_code_hash = blake2b_256(&run_bin);
+    let run_op = ctx.deploy_cell(run_bin);
+    let mint_op = ctx.deploy_cell(mint_bin);
+    let xudt_op = ctx.deploy_cell(xudt_bin);
     let lock_op = ctx.deploy_cell(ALWAYS_SUCCESS.clone());
-    let lock = ctx.build_script(&lock_op, Bytes::new()).unwrap();
-    let ty = ctx.build_script(&script_op, Bytes::new()).unwrap();
-    Env { ctx, lock, ty }
+    let run_type = ctx.build_script_with_hash_type(&run_op, ScriptHashType::Data2, config.run_args().into()).unwrap();
+    Env { ctx, run_type, run_code_hash, config, mint_op, xudt_op, lock_op }
 }
 
-fn run_cell(loadout: &[u8]) -> RunCell {
-    RunCell { rules_version: RULES_VERSION, player_lock_hash: [7u8; 32], commission: 4, loadout: loadout.to_vec() }
+impl Env {
+    /// A player's lock: always-success, told apart by its args.
+    fn player(&mut self, n: u8) -> Script {
+        self.ctx.build_script(&self.lock_op, vec![n].into()).unwrap()
+    }
+
+    fn mint_lock(&mut self, token: u8) -> Script {
+        let args = mint_lock_args(&self.run_code_hash, &self.config.xudt_code_hash, DATA1, token);
+        self.ctx.build_script_with_hash_type(&self.mint_op, ScriptHashType::Data2, args.into()).unwrap()
+    }
+
+    fn token_type(&mut self, token: u8) -> Script {
+        let owner = self.mint_lock(token).calc_script_hash();
+        self.ctx.build_script_with_hash_type(&self.xudt_op, ScriptHashType::Data1, owner.as_bytes()).unwrap()
+    }
+
+    fn cell(&self, cap: u64, lock: &Script, ty: Option<&Script>) -> CellOutput {
+        CellOutput::new_builder().capacity(cap).lock(lock.clone()).type_(ty.cloned()).build()
+    }
+
+    fn create(&mut self, cap: u64, lock: &Script, ty: Option<&Script>, data: Vec<u8>) -> OutPoint {
+        let out = self.cell(cap, lock, ty);
+        self.ctx.create_cell(out, data.into())
+    }
+
+    fn token_cell(&mut self, owner: &Script, token: u8, amount: u128) -> OutPoint {
+        let ty = self.token_type(token);
+        self.create(200_0000_0000, owner, Some(&ty), amount.to_le_bytes().to_vec())
+    }
+}
+
+fn hash32(b: &[u8]) -> [u8; 32] {
+    b.try_into().unwrap()
+}
+
+fn bytes36(b: &[u8]) -> [u8; 36] {
+    b.try_into().unwrap()
+}
+
+fn run_cell(player: &Script, loadout: &[u8]) -> RunCell {
+    RunCell { rules_version: RULES_VERSION, player_lock_hash: hash32(player.calc_script_hash().as_slice()), loadout: loadout.to_vec() }
 }
 
 fn header(number: u64) -> HeaderView {
@@ -36,9 +92,9 @@ fn header(number: u64) -> HeaderView {
 }
 
 /// Puts a run cell on chain in the block `h` and returns its out point.
-fn open(e: &mut Env, run: &RunCell, h: &HeaderView) -> OutPoint {
-    let out = CellOutput::new_builder().capacity(500_0000_0000u64).lock(e.lock.clone()).type_(Some(e.ty.clone())).build();
-    let op = e.ctx.create_cell(out, run.encode().into());
+fn open(e: &mut Env, player: &Script, run: &RunCell, h: &HeaderView) -> OutPoint {
+    let ty = e.run_type.clone();
+    let op = e.create(500_0000_0000, player, Some(&ty), run.encode());
     e.ctx.insert_header(h.clone());
     e.ctx.link_cell_with_block(op.clone(), h.hash(), 0);
     op
@@ -78,31 +134,23 @@ fn play(block_hash: [u8; 32], out_point: [u8; 36], loadout: &[u8]) -> Tape {
     tape
 }
 
-fn bytes32(b: &[u8]) -> [u8; 32] {
-    b.try_into().unwrap()
-}
-
-fn bytes36(b: &[u8]) -> [u8; 36] {
-    b.try_into().unwrap()
+fn expected_result(run: &RunCell, op: &OutPoint, tape: &Tape) -> Vec<u8> {
+    let tape_bytes = tape.encode();
+    run.result_data(&bytes36(op.as_slice()), &tape.seed(), &replay(tape).unwrap(), &blake2b256(&[&tape_bytes]))
 }
 
 /// The closing transaction: run cell in, result cell out, tape in the witness.
-fn close_tx(e: &mut Env, run_op: &OutPoint, h: &HeaderView, result: Bytes, tape: Bytes) -> TransactionView {
-    let out = CellOutput::new_builder().capacity(500_0000_0000u64).lock(e.lock.clone()).type_(Some(e.ty.clone())).build();
-    let witness = WitnessArgs::new_builder().input_type(Some(tape).pack()).build();
+fn close_tx(e: &mut Env, player: &Script, run_op: &OutPoint, h: &HeaderView, result: Vec<u8>, tape: Bytes) -> TransactionView {
+    let out = e.cell(500_0000_0000, player, Some(&e.run_type.clone()));
+    let witness = WitnessArgs::new_builder().input_type(Some(tape)).build();
     let tx = TransactionBuilder::default()
         .input(CellInput::new(run_op.clone(), 0))
         .output(out)
-        .output_data(result.pack())
+        .output_data(Bytes::from(result))
         .header_dep(h.hash())
-        .witness(witness.as_bytes().pack())
+        .witness(witness.as_bytes())
         .build();
     e.ctx.complete_tx(tx)
-}
-
-fn expected_result(run: &RunCell, op: &OutPoint, tape: &Tape) -> Vec<u8> {
-    let tape_bytes = tape.encode();
-    run.result_data(&bytes36(op.as_slice()), &replay(tape).unwrap(), &blake2b256(&[&tape_bytes]))
 }
 
 fn assert_code(r: Result<u64, ckb_testtool::ckb_error::Error>, code: i8) {
@@ -110,26 +158,43 @@ fn assert_code(r: Result<u64, ckb_testtool::ckb_error::Error>, code: i8) {
     assert!(err.contains(&format!("error code {code} ")), "wanted code {code}, got: {err}");
 }
 
+// ------------------------------------------------------------------- shared code
+
+#[test]
+fn script_hashes_match_ckb() {
+    let mut e = env();
+    for t in 0..7 {
+        let lock = e.mint_lock(t);
+        let args = mint_lock_args(&e.run_code_hash, &e.config.xudt_code_hash, DATA1, t);
+        assert_eq!(script_hash(&e.config.mint_code_hash, 4, &args), hash32(lock.calc_script_hash().as_slice()));
+        let ty = e.token_type(t);
+        assert_eq!(e.config.token_type_hash(&e.run_code_hash, t), hash32(ty.calc_script_hash().as_slice()));
+    }
+}
+
+// ------------------------------------------------------------------- close
+
 #[test]
 fn closes_a_real_run_and_reports_cycles() {
     for (i, loadout) in [vec![], vec![0, 4], vec![1, 2, 5]].iter().enumerate() {
         let mut e = env();
-        let run = run_cell(loadout);
+        let p = e.player(1);
+        let run = run_cell(&p, loadout);
         let h = header(100 + i as u64);
-        let op = open(&mut e, &run, &h);
-        let tape = play(bytes32(h.hash().as_slice()), bytes36(op.as_slice()), loadout);
+        let op = open(&mut e, &p, &run, &h);
+        let tape = play(hash32(h.hash().as_slice()), bytes36(op.as_slice()), loadout);
         let result = expected_result(&run, &op, &tape);
-        let tx = close_tx(&mut e, &op, &h, result.into(), tape.encode().into());
+        let tx = close_tx(&mut e, &p, &op, &h, result.clone(), tape.encode().into());
         let cycles = e.ctx.verify_tx(&tx, MAX_CYCLES).expect("valid close");
-        let r = replay(&tape).unwrap();
+        let r = ResultCell::decode(&result).unwrap();
         println!(
-            "loadout {:?}: {:?}, {} fights, {} actions, tape {} bytes, {} cycles",
-            loadout,
+            "loadout {loadout:?}: status {}, {} fights, {} actions, tape {} bytes, commission L{}, pays {:?}, {cycles} cycles",
             r.status,
             r.fights_passed,
             tape.actions.len(),
             tape.encode().len(),
-            cycles
+            r.commission + 1,
+            payout(&r)
         );
     }
 }
@@ -137,130 +202,266 @@ fn closes_a_real_run_and_reports_cycles() {
 #[test]
 fn rejects_a_result_that_is_not_the_replay() {
     let mut e = env();
-    let run = run_cell(&[0]);
+    let p = e.player(1);
+    let run = run_cell(&p, &[]);
     let h = header(200);
-    let op = open(&mut e, &run, &h);
-    let tape = play(bytes32(h.hash().as_slice()), bytes36(op.as_slice()), &[0]);
+    let op = open(&mut e, &p, &run, &h);
+    let tape = play(hash32(h.hash().as_slice()), bytes36(op.as_slice()), &[]);
     let mut result = expected_result(&run, &op, &tape);
-    let at = 36 + 1 + 36 + 1; // fights passed
-    result[at] = 9;
-    let tx = close_tx(&mut e, &op, &h, result.into(), tape.encode().into());
+    result[1 + 34 + 36] ^= 1; // the commission
+    let tx = close_tx(&mut e, &p, &op, &h, result, tape.encode().into());
     assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 14);
 }
 
 #[test]
 fn rejects_a_tampered_tape() {
     let mut e = env();
-    let run = run_cell(&[]);
+    let p = e.player(1);
+    let run = run_cell(&p, &[]);
     let h = header(300);
-    let op = open(&mut e, &run, &h);
-    let mut tape = play(bytes32(h.hash().as_slice()), bytes36(op.as_slice()), &[]);
+    let op = open(&mut e, &p, &run, &h);
+    let mut tape = play(hash32(h.hash().as_slice()), bytes36(op.as_slice()), &[]);
     let honest = expected_result(&run, &op, &tape);
-    tape.actions.pop(); // the run no longer ends
-    let tx = close_tx(&mut e, &op, &h, honest.into(), tape.encode().into());
+    tape.actions.pop();
+    let tx = close_tx(&mut e, &p, &op, &h, honest, tape.encode().into());
     assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 25);
 }
 
 #[test]
-fn rejects_a_tape_from_another_block() {
+fn rejects_a_tape_from_another_block_or_run_cell() {
     let mut e = env();
-    let run = run_cell(&[]);
+    let p = e.player(1);
+    let run = run_cell(&p, &[]);
     let h = header(400);
-    let op = open(&mut e, &run, &h);
-    // Played on a seed the player picked, not the block that committed the run cell.
+    let op = open(&mut e, &p, &run, &h);
     let tape = play([1u8; 32], bytes36(op.as_slice()), &[]);
-    let result = expected_result(&run, &op, &tape);
-    let tx = close_tx(&mut e, &op, &h, result.into(), tape.encode().into());
+    let tx = close_tx(&mut e, &p, &op, &h, expected_result(&run, &op, &tape), tape.encode().into());
     assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 10);
-}
 
-#[test]
-fn rejects_a_tape_from_another_run_cell() {
-    let mut e = env();
-    let run = run_cell(&[]);
-    let h = header(500);
-    let op = open(&mut e, &run, &h);
-    let other = open(&mut e, &run, &h);
-    let tape = play(bytes32(h.hash().as_slice()), bytes36(other.as_slice()), &[]);
-    let result = expected_result(&run, &other, &tape);
-    let tx = close_tx(&mut e, &op, &h, result.into(), tape.encode().into());
+    let other = open(&mut e, &p, &run, &h);
+    let tape = play(hash32(h.hash().as_slice()), bytes36(other.as_slice()), &[]);
+    let tx = close_tx(&mut e, &p, &op, &h, expected_result(&run, &other, &tape), tape.encode().into());
     assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 11);
 }
 
 #[test]
 fn rejects_a_tape_with_other_ledger_cards() {
     let mut e = env();
-    let run = run_cell(&[0]);
+    let p = e.player(1);
+    let run = run_cell(&p, &[0]);
     let h = header(600);
-    let op = open(&mut e, &run, &h);
-    let tape = play(bytes32(h.hash().as_slice()), bytes36(op.as_slice()), &[0, 5]);
-    let result = run.result_data(&bytes36(op.as_slice()), &replay(&tape).unwrap(), &blake2b256(&[&tape.encode()]));
-    let tx = close_tx(&mut e, &op, &h, result.into(), tape.encode().into());
+    let op = open(&mut e, &p, &run, &h);
+    let tape = play(hash32(h.hash().as_slice()), bytes36(op.as_slice()), &[0, 5]);
+    let tx = close_tx(&mut e, &p, &op, &h, expected_result(&run, &op, &tape), tape.encode().into());
     assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 12);
 }
 
 #[test]
 fn needs_the_header_dep() {
     let mut e = env();
-    let run = run_cell(&[]);
+    let p = e.player(1);
+    let run = run_cell(&p, &[]);
     let h = header(700);
-    let op = open(&mut e, &run, &h);
-    let tape = play(bytes32(h.hash().as_slice()), bytes36(op.as_slice()), &[]);
-    let result = expected_result(&run, &op, &tape);
-    let tx = close_tx(&mut e, &op, &h, result.into(), tape.encode().into());
+    let op = open(&mut e, &p, &run, &h);
+    let tape = play(hash32(h.hash().as_slice()), bytes36(op.as_slice()), &[]);
+    let tx = close_tx(&mut e, &p, &op, &h, expected_result(&run, &op, &tape), tape.encode().into());
     let tx = tx.as_advanced_builder().set_header_deps(vec![]).build();
     assert!(e.ctx.verify_tx(&tx, MAX_CYCLES).is_err());
 }
 
-fn create_tx(e: &mut Env, datas: Vec<Vec<u8>>) -> TransactionView {
-    let funding = e.ctx.create_cell(CellOutput::new_builder().capacity(10_000_0000_0000u64).lock(e.lock.clone()).build(), Bytes::new());
+// ------------------------------------------------------------------- open
+
+fn open_tx(e: &mut Env, payer: &Script, inputs: Vec<OutPoint>, run_datas: Vec<Vec<u8>>, extra_outputs: Vec<(CellOutput, Vec<u8>)>) -> TransactionView {
+    let funding = e.create(10_000_0000_0000, payer, None, vec![]);
     let mut b = TransactionBuilder::default().input(CellInput::new(funding, 0));
-    for d in datas {
-        let out = CellOutput::new_builder().capacity(500_0000_0000u64).lock(e.lock.clone()).type_(Some(e.ty.clone())).build();
-        b = b.output(out).output_data(Bytes::from(d).pack());
+    for i in inputs {
+        b = b.input(CellInput::new(i, 0));
+    }
+    let ty = e.run_type.clone();
+    for d in run_datas {
+        b = b.output(e.cell(500_0000_0000, payer, Some(&ty))).output_data(Bytes::from(d));
+    }
+    for (o, d) in extra_outputs {
+        b = b.output(o).output_data(Bytes::from(d));
     }
     e.ctx.complete_tx(b.build())
 }
 
 #[test]
-fn opens_valid_run_cells_only() {
+fn opening_needs_the_ledger_cards_in_hand() {
     let mut e = env();
-    let tx = create_tx(&mut e, vec![run_cell(&[]).encode(), run_cell(&[3, 4, 5]).encode()]);
-    e.ctx.verify_tx(&tx, MAX_CYCLES).expect("valid run cells");
+    let (alice, bob) = (e.player(1), e.player(2));
+    let tx = open_tx(&mut e, &alice, vec![], vec![run_cell(&alice, &[]).encode()], vec![]);
+    e.ctx.verify_tx(&tx, MAX_CYCLES).expect("no cards, no check");
 
-    let mut dup = run_cell(&[1, 1]).encode();
-    let tx = create_tx(&mut e, vec![dup.clone()]);
-    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 6);
-    dup[1] = RULES_VERSION + 1;
-    let tx = create_tx(&mut e, vec![dup]);
-    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 6);
+    // Alice names card L4 (id 3) without holding it.
+    let tx = open_tx(&mut e, &alice, vec![], vec![run_cell(&alice, &[3]).encode()], vec![]);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 16);
 
-    // A result cell cannot be created without closing a run.
-    let mut fake = run_cell(&[]).encode();
-    fake[0] = 1;
-    let tx = create_tx(&mut e, vec![fake]);
-    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 6);
+    // With her own L4 token passing through the transaction, it opens.
+    let card = e.token_cell(&alice, 3, 1);
+    let t3 = e.token_type(3);
+    let back = (e.cell(200_0000_0000, &alice, Some(&t3)), 1u128.to_le_bytes().to_vec());
+    let tx = open_tx(&mut e, &alice, vec![card], vec![run_cell(&alice, &[3]).encode()], vec![back.clone()]);
+    e.ctx.verify_tx(&tx, MAX_CYCLES).expect("holds the card");
+
+    // Bob's L4 does not count for Alice.
+    let bobs = e.token_cell(&bob, 3, 1);
+    let to_bob = (e.cell(200_0000_0000, &bob, Some(&t3)), 1u128.to_le_bytes().to_vec());
+    let tx = open_tx(&mut e, &alice, vec![bobs], vec![run_cell(&alice, &[3]).encode()], vec![to_bob]);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 16);
+
+    // An L1 token does not count as L4.
+    let l1 = e.token_cell(&alice, 0, 1);
+    let t0 = e.token_type(0);
+    let back_l1 = (e.cell(200_0000_0000, &alice, Some(&t0)), 1u128.to_le_bytes().to_vec());
+    let tx = open_tx(&mut e, &alice, vec![l1], vec![run_cell(&alice, &[3]).encode()], vec![back_l1]);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 16);
 }
 
 #[test]
-fn result_cells_can_be_burned_once_but_runs_cannot_vanish() {
+fn rejects_invalid_run_cells() {
     let mut e = env();
-    let run = run_cell(&[2]);
-    let h = header(800);
-    let op = open(&mut e, &run, &h);
-    let tape = play(bytes32(h.hash().as_slice()), bytes36(op.as_slice()), &[2]);
-    let result = expected_result(&run, &op, &tape);
+    let p = e.player(1);
+    let mut bad = run_cell(&p, &[]).encode();
+    bad[1] = RULES_VERSION + 1;
+    let tx = open_tx(&mut e, &p, vec![], vec![bad], vec![]);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 6);
+    // A result cell cannot be created without closing a run.
+    let mut fake = run_cell(&p, &[]).encode();
+    fake[0] = 1;
+    let tx = open_tx(&mut e, &p, vec![], vec![fake], vec![]);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 6);
+}
 
-    // Burn a result cell (as a reward claim would).
-    let out = CellOutput::new_builder().capacity(500_0000_0000u64).lock(e.lock.clone()).type_(Some(e.ty.clone())).build();
-    let res_op = e.ctx.create_cell(out, result.into());
-    let plain = CellOutput::new_builder().capacity(400_0000_0000u64).lock(e.lock.clone()).build();
-    let tx = TransactionBuilder::default().input(CellInput::new(res_op, 0)).output(plain.clone()).output_data(Bytes::new()).build();
-    let tx = e.ctx.complete_tx(tx);
-    e.ctx.verify_tx(&tx, MAX_CYCLES).expect("burn a result");
+// ------------------------------------------------------------------- rewards
 
-    // A run cell cannot be consumed without producing its result.
-    let tx = TransactionBuilder::default().input(CellInput::new(op, 0)).output(plain).output_data(Bytes::new()).build();
+/// A result cell for `player` that pays what `status`, `fights`, `debt` and
+/// the run seed say, created directly (the close path is tested above).
+fn result_cell(e: &mut Env, player: &Script, status: embers_core::Status, fights: u8, debt: u32, seed: [u8; 32]) -> (OutPoint, ResultCell) {
+    let run = run_cell(player, &[]);
+    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt, total_settlement: 1, state_hash: [7; 32] };
+    let data = run.result_data(&[9; 36], &seed, &r, &[1; 32]);
+    let ty = e.run_type.clone();
+    let op = e.create(500_0000_0000, player, Some(&ty), data.clone());
+    (op, ResultCell::decode(&data).unwrap())
+}
+
+/// Burns `results`, spends the mint for `token` and mints `mints` (to, amount).
+fn claim_tx(e: &mut Env, results: &[OutPoint], token: u8, mints: &[(Script, u128)], return_mint: bool) -> TransactionView {
+    let mint_lock = e.mint_lock(token);
+    let mint = e.create(150_0000_0000, &mint_lock, None, vec![]);
+    let mut b = TransactionBuilder::default().input(CellInput::new(mint, 0));
+    for r in results {
+        b = b.input(CellInput::new(r.clone(), 0));
+    }
+    if return_mint {
+        b = b.output(e.cell(150_0000_0000, &mint_lock, None)).output_data(Bytes::new());
+    }
+    let ty = e.token_type(token);
+    for (to, amount) in mints {
+        b = b.output(e.cell(200_0000_0000, to, Some(&ty))).output_data(Bytes::from(amount.to_le_bytes().to_vec()));
+    }
+    e.ctx.complete_tx(b.build())
+}
+
+/// A seed whose commission is `card`.
+fn seed_for(card: u8) -> [u8; 32] {
+    (0u32..).map(|i| blake2b256(&[&i.to_le_bytes()])).find(|s| embers_core::cells::commission(s) == card).unwrap()
+}
+
+#[test]
+fn a_clean_clear_mints_the_commission_card() {
+    let mut e = env();
+    let alice = e.player(1);
+    let (r, cell) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed_for(4));
+    assert_eq!(payout(&cell), Some((4, 1)));
+    let tx = claim_tx(&mut e, &[r], 4, &[(alice, 1)], true);
+    let cycles = e.ctx.verify_tx(&tx, MAX_CYCLES).expect("honest claim");
+    println!("claim of one Ledger card: {cycles} cycles");
+}
+
+#[test]
+fn claims_must_mint_exactly_what_is_owed_to_whom_it_is_owed() {
+    let mut e = env();
+    let (alice, bob) = (e.player(1), e.player(2));
+    let seed = seed_for(4);
+
+    let (r, _) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed);
+    let tx = claim_tx(&mut e, &[r], 4, &[(alice.clone(), 2)], true);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 35);
+
+    let (r, _) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed);
+    let tx = claim_tx(&mut e, &[r], 4, &[(bob.clone(), 1)], true);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 34);
+
+    let (r, _) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed);
+    let tx = claim_tx(&mut e, &[r], 4, &[(alice.clone(), 1)], false);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 31);
+
+    // Nothing burned, nothing owed.
+    let tx = claim_tx(&mut e, &[], 4, &[(alice.clone(), 1)], true);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 34);
+
+    // The result pays L5 (id 4), not L6 (id 5).
+    let (r, _) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed);
+    let tx = claim_tx(&mut e, &[r], 5, &[(alice.clone(), 1)], true);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 34);
+
+    // Owed but not minted.
+    let (r, _) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed);
+    let tx = claim_tx(&mut e, &[r], 4, &[], true);
+    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 35);
+}
+
+#[test]
+fn several_results_and_shards() {
+    let mut e = env();
+    let (alice, bob) = (e.player(1), e.player(2));
+    // Alice: extinguished after 7 fights (2 Nights) and after 5 (1 Night); Bob: 6 fights (2 Nights).
+    let (a1, _) = result_cell(&mut e, &alice, embers_core::Status::Extinguished, 7, 0, [1; 32]);
+    let (a2, _) = result_cell(&mut e, &alice, embers_core::Status::Extinguished, 5, 0, [2; 32]);
+    let (b1, _) = result_cell(&mut e, &bob, embers_core::Status::Conceded, 6, 0, [3; 32]);
+    let tx = claim_tx(&mut e, &[a1, a2, b1], SHARD_TOKEN, &[(alice.clone(), 2), (alice.clone(), 1), (bob.clone(), 2)], true);
+    e.ctx.verify_tx(&tx, MAX_CYCLES).expect("3 shards to Alice, 2 to Bob");
+}
+
+#[test]
+fn xudt_refuses_minting_without_the_mint_cell() {
+    let mut e = env();
+    let alice = e.player(1);
+    let funding = e.create(1_000_0000_0000, &alice, None, vec![]);
+    let ty = e.token_type(2);
+    let tx = TransactionBuilder::default()
+        .input(CellInput::new(funding, 0))
+        .output(e.cell(200_0000_0000, &alice, Some(&ty)))
+        .output_data(Bytes::from(1u128.to_le_bytes().to_vec()))
+        .build();
     let tx = e.ctx.complete_tx(tx);
-    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 5);
+    assert!(e.ctx.verify_tx(&tx, MAX_CYCLES).is_err());
+}
+
+#[test]
+fn whole_flow_close_then_claim() {
+    let mut e = env();
+    let alice = e.player(1);
+    // The first block whose run pays anything (the greedy bot rarely clears).
+    for n in 1000..1200u64 {
+        let run = run_cell(&alice, &[]);
+        let h = header(n);
+        let op = open(&mut e, &alice, &run, &h);
+        let tape = play(hash32(h.hash().as_slice()), bytes36(op.as_slice()), &[]);
+        let result = expected_result(&run, &op, &tape);
+        let cell = ResultCell::decode(&result).unwrap();
+        let Some((token, amount)) = payout(&cell) else { continue };
+        let tx = close_tx(&mut e, &alice, &op, &h, result, tape.encode().into());
+        e.ctx.verify_tx(&tx, MAX_CYCLES).expect("close");
+        let res_op = OutPoint::new(tx.hash(), 0);
+        e.ctx.create_cell_with_out_point(res_op.clone(), tx.outputs().get(0).unwrap(), tx.outputs_data().get(0).unwrap().raw_data());
+        let claim = claim_tx(&mut e, &[res_op], token, &[(alice.clone(), amount)], true);
+        e.ctx.verify_tx(&claim, MAX_CYCLES).expect("claim");
+        println!("block {n}: status {}, {} fights, minted {amount} of token {token}", cell.status, cell.fights_passed);
+        return;
+    }
+    panic!("no paying run found");
 }
