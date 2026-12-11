@@ -270,6 +270,7 @@
 
 - **同种子对决**：双方使用同一个局种子，各自带自己的账本卡。先比是否通关，再比累计清算值，再比剩余余烬；仍相同则平局，赌注各自退回。
 - 磁带头部的规则集哈希与验证脚本内置的不一致，验证直接失败。
+- **Cell**：对局 Cell 与结果 Cell 的字节布局、`embers-run` type script 的检查项，见 [contracts/README.zh-CN.md](../contracts/README.zh-CN.md) 与 `engine/crates/embers-core/src/cells.rs`。
 
 ## 15. 平衡与测试
 

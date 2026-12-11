@@ -98,7 +98,7 @@ pub fn evaluate(cards: &[Card]) -> (HandType, Vec<usize>) {
     let flush = n == 5 && cards.iter().all(|c| c.suit == cards[0].suit);
     let straight = n == 5 && {
         let mut ranks: Vec<u8> = cards.iter().map(|c| c.rank).collect();
-        ranks.sort_unstable();
+        insertion_sort(&mut ranks);
         let distinct = ranks.windows(2).all(|w| w[0] != w[1]);
         distinct && (ranks[4] - ranks[0] == 4 || ranks == [2, 3, 4, 5, 14])
     };
@@ -108,10 +108,11 @@ pub fn evaluate(cards: &[Card]) -> (HandType, Vec<usize>) {
         .filter(|r| !by_rank[*r as usize].is_empty())
         .map(|r| (by_rank[r as usize].len(), r))
         .collect();
-    groups.sort_by(|a, b| b.cmp(a));
+    insertion_sort(&mut groups);
+    groups.reverse();
     let group = |k: usize| -> Vec<usize> { by_rank[groups[k].1 as usize].clone() };
     let sorted = |mut v: Vec<usize>| {
-        v.sort_unstable();
+        insertion_sort(&mut v);
         v
     };
 
@@ -144,4 +145,19 @@ pub fn evaluate(cards: &[Card]) -> (HandType, Vec<usize>) {
     // High card: the highest rank, earliest position on ties.
     let top = groups[0].1;
     (HandType::HighCard, alloc::vec![by_rank[top as usize][0]])
+}
+
+/// Sorts ascending. The slices here hold at most 13 items, and every comparison
+/// is a total order, so the result equals any other sort's; this one keeps the
+/// on-chain binary small.
+fn insertion_sort<T: Ord + Copy>(v: &mut [T]) {
+    for i in 1..v.len() {
+        let x = v[i];
+        let mut j = i;
+        while j > 0 && v[j - 1] > x {
+            v[j] = v[j - 1];
+            j -= 1;
+        }
+        v[j] = x;
+    }
 }

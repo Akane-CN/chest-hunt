@@ -8,3 +8,4 @@ reports/e2e-local.png
 reports/demo/*.webm
 spikes/*/node_modules/
 spikes/*/dist/
+contracts/*/target/

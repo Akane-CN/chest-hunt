@@ -1,0 +1,23 @@
+[package]
+name = "embers-run"
+description = "CKB type script for Embers runs: replays the tape on chain and certifies the result"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/Akane-CN/embers"
+
+[dependencies]
+ckb-std = "1.1"
+embers-core = { path = "../../engine/crates/embers-core" }
+
+# A workspace of its own: this crate only builds for riscv64imac-unknown-none-elf.
+[workspace]
+
+[profile.release]
+overflow-checks = true
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+debug = false

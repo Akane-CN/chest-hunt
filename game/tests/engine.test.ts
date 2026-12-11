@@ -65,4 +65,21 @@ describe("embers.wasm", () => {
     const forged = engine.verifyTape(tape);
     expect(!forged.ok || (honest.ok && forged.state_hash !== honest.state_hash)).toBe(true);
   });
+
+  it("computes the result cell a run cell and its tape must produce", () => {
+    const h = playRun(engine, 5);
+    const tape = engine.tape(h);
+    const decoded = engine.decodeTape(tape);
+    if (!("actions" in decoded)) throw new Error("bad tape");
+    const outPoint = new Uint8Array(36).fill(7);
+    const run = new Uint8Array([0, 3, ...new Uint8Array(32).fill(9), 3, 2, 0, 4]);
+    const rc = engine.resultCell(run, outPoint, tape);
+    expect("data" in rc).toBe(true);
+    if ("data" in rc) {
+      expect(rc.data.slice(0, 2)).toBe("01");
+      expect(rc.data.length / 2).toBe(run.length + 36 + 1 + 1 + 4 + 4 + 8 + 32 + 32);
+      expect(rc.data.slice(-64 - 64, -64)).toBe(engine.result(h)!.state_hash);
+    }
+    expect("error" in engine.resultCell(new Uint8Array([0, 3]), outPoint, tape)).toBe(true);
+  });
 });

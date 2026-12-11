@@ -270,6 +270,7 @@ Tape = header + action sequence, binary-encoded.
 
 - **Same-seed duel**: both sides use the same run seed, each with their own Ledger cards. Compare first whether the run was cleared, then accumulated Settlement, then remaining Embers; if still equal, it is a draw and each side's stake is returned.
 - If the ruleset hash in the tape header does not match the one built into the verification script, verification fails immediately.
+- **Cells**: the run cell and the result cell, their byte layouts and the checks of the `embers-run` type script are in [contracts/README.md](../contracts/README.md) and `engine/crates/embers-core/src/cells.rs`.
 
 ## 15. Balance and testing
 

@@ -1,0 +1,31 @@
+{
+  "codeHash": "0xe70628d2dab44fd507d3550ab83da8576e4c7c1e34f2550e6e6ab51458db8c0c",
+  "loadout": [
+    0,
+    4
+  ],
+  "commission": 3,
+  "open": "0x72d76669407bfb49508050a3b7867ff1e39aa12f7306c64497b0f47cccae739c",
+  "result": {
+    "status": "cleared",
+    "fights_passed": 9,
+    "embers": 4,
+    "debt": 0,
+    "total_settlement": 25613,
+    "state_hash": "6190298b60a69ee36b8c2bfd8e3388087a103a395b51d7817fb15e6e1d837959"
+  },
+  "tapeBytes": 206,
+  "actions": 58,
+  "tape": "03d693b89f0a50b86203e7d8220f5f1fe5a5c60d22d40bdfe00660e0fd9d314be10a14104555775bdc6c8c8801971ac137bfa9cfc9852e3cf878d5d6dc9dad3b6672d76669407bfb49508050a3b7867ff1e39aa12f7306c64497b0f47cccae739c00000000020004021b023c011b012101c810001001150101018401971000150170150197013615020f01180108018001d215011002f0019a0180018715020f0186020f021d01c9019d15025402e002c1011f01a901e303030301101502e2020f021b013b014f012f0303030137",
+  "forgedRefused": {
+    "code": 14,
+    "message": "Client request error TransactionFailedToVerify: Verification failed Script(TransactionScriptError { source: Inputs[0].Type, cause: ValidationFailure: see error code 14 on page https://nervosnetwork.github.io/ckb-script-error-codes/by-data-hash/e70628d2dab44fd507d3550ab83da8576e4c7c1e34f2550e6e6ab514"
+  },
+  "closeCycles": 2709086,
+  "close": "0x1b2cee393675c128c82230a3f7fb7e36172fc5a8feb232b816dee89df10acae4",
+  "resultCell": "0x0103c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0302000472d76669407bfb49508050a3b7867ff1e39aa12f7306c64497b0f47cccae739c00000000000904000000000000000d640000000000006190298b60a69ee36b8c2bfd8e3388087a103a395b51d7817fb15e6e1d8379594ee22167f3a4e2201c645ab42005cfdc8a623550f5431e45bcfc097230e75c93",
+  "explorer": {
+    "open": "https://testnet.explorer.nervos.org/transaction/0x72d76669407bfb49508050a3b7867ff1e39aa12f7306c64497b0f47cccae739c",
+    "close": "https://testnet.explorer.nervos.org/transaction/0x1b2cee393675c128c82230a3f7fb7e36172fc5a8feb232b816dee89df10acae4"
+  }
+}

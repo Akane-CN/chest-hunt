@@ -11,12 +11,14 @@ extern crate alloc;
 extern crate std;
 
 pub mod cards;
+pub mod cells;
 pub mod content;
 pub mod rng;
 pub mod run;
 pub mod tape;
 
 pub use cards::{evaluate, Card, HandType};
+pub use cells::{CellError, RunCell};
 pub use run::{Action, Error, Event, Phase, Run, RunResult, Status};
 pub use tape::{decode_action, replay, ruleset_hash, Tape, TapeError};
 

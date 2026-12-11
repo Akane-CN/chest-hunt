@@ -1,0 +1,14 @@
+{
+  "script": "embers-run",
+  "network": "testnet",
+  "rulesVersion": 3,
+  "codeHash": "0xe70628d2dab44fd507d3550ab83da8576e4c7c1e34f2550e6e6ab51458db8c0c",
+  "hashType": "data2",
+  "cellDep": {
+    "txHash": "0x42863a7ffbc93978c8206f053cb8d068300d4219f41855154b4e8a5d9a2d30ac",
+    "index": 0,
+    "depType": "code"
+  },
+  "size": 42304,
+  "deployedAt": "2026-12-11T05:09:22.130Z"
+}

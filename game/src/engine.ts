@@ -101,6 +101,7 @@ type Exports = {
   emb_decode_tape(p: number, n: number): number;
   emb_verify_tape(p: number, n: number): number;
   emb_content(): number;
+  emb_result_cell(run: number, runLen: number, outPoint: number, tape: number, tapeLen: number): number;
 };
 
 const decoder = new TextDecoder();
@@ -178,6 +179,13 @@ export class Engine {
 
   verifyTape(bytes: Uint8Array): Verification {
     return this.withInput(bytes, (p, n) => this.json<Verification>(this.x.emb_verify_tape(p, n)));
+  }
+
+  /** The result cell data (hex) a run cell and its tape must produce on chain. */
+  resultCell(runCell: Uint8Array, outPoint: Uint8Array, tape: Uint8Array): { data: string } | { error: string } {
+    return this.withInput(runCell, (rp, rn) =>
+      this.withInput(outPoint, (op) => this.withInput(tape, (tp, tn) => this.json(this.x.emb_result_cell(rp, rn, op, tp, tn)))),
+    );
   }
 
   content(): { dues: number[]; collectors: string[]; rules_version: number } {

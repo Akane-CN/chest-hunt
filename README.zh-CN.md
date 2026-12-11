@@ -2,7 +2,7 @@
 
 # 宝箱猎人 · Chest Hunt
 
-> **项目更名：余烬（Embers）。** 这个仓库原名 chest-hunt。"宝箱猎人"验证了底层机制：新玩家不需要任何准备就能收到 Fiber 付款，没人领的钱自动退回。正式参赛作品是基于同一机制的卡牌构筑游戏《余烬》，规则见 [docs/RULES.zh-CN.md](docs/RULES.zh-CN.md)，可玩的客户端在 [game/](game/README.zh-CN.md)，Rust 规则引擎在 [engine/](engine/)。下文是宝箱猎人阶段的说明，保留作为原理演示。
+> **项目更名：余烬（Embers）。** 这个仓库原名 chest-hunt。"宝箱猎人"验证了底层机制：新玩家不需要任何准备就能收到 Fiber 付款，没人领的钱自动退回。正式参赛作品是基于同一机制的卡牌构筑游戏《余烬》，规则见 [docs/RULES.zh-CN.md](docs/RULES.zh-CN.md)，可玩的客户端在 [game/](game/README.zh-CN.md)，Rust 规则引擎在 [engine/](engine/)，链上验证脚本在 [contracts/](contracts/README.zh-CN.md)（已部署到测试网）。下文是宝箱猎人阶段的说明，保留作为原理演示。
 
 **官方往你手里塞一个待开启的宝箱：你什么都不用准备，没有 CKB、没有 Fiber 通道，打开就能真实到账；不打开，宝箱到期自己飞回官方宝库。**
 

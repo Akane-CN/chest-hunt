@@ -8,7 +8,9 @@
     "build:web": "vite build web",
     "e2e:local": "tsx scripts/e2e-local.ts",
     "tlc-limit": "tsx scripts/tlc-limit.mts",
-    "demo:record": "tsx scripts/demo-record.ts"
+    "demo:record": "tsx scripts/demo-record.ts",
+    "chain:deploy": "tsx scripts/chain/deploy.mts",
+    "chain:e2e": "tsx scripts/chain/e2e.mts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -19,6 +21,7 @@
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#8f04db4a487d1ec8f625fe48608d4e62a503bad1"
+    "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#8f04db4a487d1ec8f625fe48608d4e62a503bad1",
+    "@ckb-ccc/core": "^1.24.0"
   }
 }

@@ -40,7 +40,8 @@ const STATUS: { item: { en: string; zh: string }; state: "done" | "wip" | "plan"
   { item: { en: "Same engine builds for RISC-V (CKB-VM target)", zh: "同一引擎可编译为 RISC-V（CKB-VM 目标）" }, state: "done" },
   { item: { en: "Tape format, local verification and replay", zh: "磁带格式、本地验证与回放" }, state: "done" },
   { item: { en: "Claim cell + Fiber hold invoice payouts (Chest Hunt, testnet e2e)", zh: "Claim cell + Fiber hold invoice 发奖（宝箱猎人，测试网端到端）" }, state: "done" },
-  { item: { en: "Verifier script deployed on testnet", zh: "验证脚本部署到测试网" }, state: "wip" },
+  { item: { en: "Verifier script on testnet: replays the tape, certifies the result in a cell", zh: "验证脚本已上测试网：重放磁带，把结果认证进 Cell" }, state: "done" },
+  { item: { en: "This game opening and closing runs on chain from the browser (wallet)", zh: "游戏在浏览器里直接开局、结束上链（钱包）" }, state: "wip" },
   { item: { en: "Ledger cards as xUDT tokens; commission paid on chain", zh: "账本卡上链为 xUDT 代币；委托奖励链上发放" }, state: "plan" },
   { item: { en: "Same-seed duels with card stakes; card trading (L1 sale lock / Fiber)", zh: "同种子对决押卡；卡牌交易（L1 挂单锁 / Fiber）" }, state: "plan" },
 ];

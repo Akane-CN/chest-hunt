@@ -468,3 +468,24 @@ pub extern "C" fn emb_content() -> *const u8 {
     write!(s, "],\"rules_version\":{}}}", embers_core::content::RULES_VERSION).unwrap();
     out(s.into_bytes())
 }
+
+/// The result cell data a run cell and its tape must produce (RULES §14), as
+/// hex: `{"data":"…"}`, or `{"error":"…"}`. `out_point` is 36 bytes.
+///
+/// # Safety
+/// The pointers must be valid for the given lengths.
+#[no_mangle]
+pub unsafe extern "C" fn emb_result_cell(run: *const u8, run_len: usize, out_point: *const u8, tape: *const u8, tape_len: usize) -> *const u8 {
+    let json = (|| {
+        let cell = embers_core::RunCell::decode(slice(run, run_len)).map_err(|e| format!("run cell: {e:?}"))?;
+        let mut op = [0u8; 36];
+        op.copy_from_slice(slice(out_point, 36));
+        let tape_bytes = slice(tape, tape_len);
+        let t = Tape::decode(tape_bytes).map_err(tape_error)?;
+        let r = embers_core::replay(&t).map_err(tape_error)?;
+        let data = cell.result_data(&op, &r, &embers_core::rng::blake2b256(&[tape_bytes]));
+        Ok::<String, String>(format!("{{\"data\":\"{}\"}}", hex(&data)))
+    })()
+    .unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"));
+    out(json.into_bytes())
+}

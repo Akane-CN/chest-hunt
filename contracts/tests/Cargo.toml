@@ -1,0 +1,13 @@
+[package]
+name = "embers-contract-tests"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+ckb-testtool = "1.1"
+embers-core = { path = "../../engine/crates/embers-core" }
+
+# Host-side tests; the script itself builds in ../embers-run for RISC-V.
+[workspace]
