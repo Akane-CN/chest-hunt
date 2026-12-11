@@ -103,6 +103,7 @@ type Exports = {
   emb_content(): number;
   emb_result_cell(run: number, runLen: number, outPoint: number, tape: number, tapeLen: number): number;
   emb_commission(h: number): number;
+  emb_payout(p: number, n: number): number;
 };
 
 const decoder = new TextDecoder();
@@ -187,6 +188,11 @@ export class Engine {
     return this.x.emb_commission(h);
   }
 
+  /** What a result cell pays on chain (RULES §14), computed by the same Rust code as the mint lock. */
+  payout(resultData: Uint8Array): { token: number; amount: number; commission: number; status: number; fights_passed: number; debt: number } | null | { error: string } {
+    return this.withInput(resultData, (p, n) => this.json(this.x.emb_payout(p, n)));
+  }
+
   /** The result cell data (hex) a run cell and its tape must produce on chain. */
   resultCell(runCell: Uint8Array, outPoint: Uint8Array, tape: Uint8Array): { data: string } | { error: string } {
     return this.withInput(runCell, (rp, rn) =>
@@ -201,7 +207,7 @@ export class Engine {
 
 export const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 export const fromHex = (s: string) => {
-  const clean = s.replace(/[^0-9a-fA-F]/g, "");
+  const clean = s.replace(/^0x/i, "").replace(/[^0-9a-fA-F]/g, "");
   const out = new Uint8Array(clean.length >> 1);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
   return out;

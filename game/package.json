@@ -10,9 +10,11 @@
     "dev": "npm run sync && vite",
     "build": "npm run sync && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "npm run sync && vitest run"
+    "test": "npm run sync && vitest run",
+    "build:test": "npm run sync && VITE_TEST_HOOKS=1 vite build --outDir dist-test"
   },
   "dependencies": {
+    "@ckb-ccc/connector-react": "^2.3.1",
     "gsap": "^3.15.1",
     "howler": "^2.2.4",
     "pixi.js": "^8.23.0",

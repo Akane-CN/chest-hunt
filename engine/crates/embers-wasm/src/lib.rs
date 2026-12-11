@@ -495,3 +495,20 @@ pub unsafe extern "C" fn emb_result_cell(run: *const u8, run_len: usize, out_poi
 pub extern "C" fn emb_commission(h: u32) -> i32 {
     with_game(h, |g| embers_core::cells::commission(&g.tape.seed()) as i32).unwrap_or(-1)
 }
+
+/// What a result cell pays (RULES §14), from its data:
+/// `{"token":t,"amount":n}`, `null`, or `{"error":"…"}`.
+///
+/// # Safety
+/// `p` must be valid for `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn emb_payout(p: *const u8, len: usize) -> *const u8 {
+    let json = match embers_core::ResultCell::decode(slice(p, len)) {
+        Err(e) => format!("{{\"error\":\"{e:?}\"}}"),
+        Ok(r) => match embers_core::cells::payout(&r) {
+            Some((t, n)) => format!("{{\"token\":{t},\"amount\":{n},\"commission\":{},\"status\":{},\"fights_passed\":{},\"debt\":{}}}", r.commission, r.status, r.fights_passed, r.debt),
+            None => "null".to_string(),
+        },
+    };
+    out(json.into_bytes())
+}

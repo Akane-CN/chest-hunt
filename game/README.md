@@ -21,9 +21,22 @@ npm run dev
 - The hand is shown sorted by rank; under the Brass Councillor it keeps the drawn order, because his rule discards the rightmost card.
 - Saves to IndexedDB on this device: the collection (stands in for card-token balances), the run in progress (stored as its tape and rebuilt by replay), and up to 40 finished tapes.
 
-## Not connected yet
+## On chain (testnet)
 
-This build runs offline. The run seed is random instead of coming from a block hash and a run Cell; the collection lives on the device instead of on chain; commission payouts are granted after a local verification of the tape. The Settings switch "own every Ledger card" exists only for testing.
+Connect a wallet from the title screen (the CCC connector: JoyID, MetaMask, UniSat, OKX and others) and the Black Ledger switches to **On chain**:
+
+- The collection is the wallet's tokens. Only cards the wallet holds can be brought.
+- **Open on chain** sends the run-opening transaction and starts the run on the seed of the block that commits it.
+- After the run, **Record and claim** sends two transactions: the result (the script replays the tape) and the claim (the mint lock mints the reward).
+- Unclaimed results in the wallet are listed with a **Claim** button.
+
+About 700 testnet CKB covers a run; the Black Ledger links to the faucet when the wallet has less. Every transaction shows its steps (build, sign, send, wait for a block) with an explorer link. **Practice** keeps the offline mode and its local collection.
+
+The wallet signs in witness 0 on a plain cell of the player's; the run cell's own witness carries only the tape, so no wallet can disturb it. The code is in `src/chain/chain.ts`. Pages hosted inside a sandbox that blocks outside requests (such as a claude.ai artifact) cannot reach the network and offer practice only.
+
+## Practice mode
+
+Practice runs offline: the seed is random, the collection lives on this device, and payouts are granted after a local verification of the tape. The Settings switch "own every Ledger card" applies to practice only.
 
 ## Layout
 

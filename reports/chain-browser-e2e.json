@@ -1,0 +1,70 @@
+[
+  {
+    "rec": {
+      "status": "extinguished",
+      "fights": 8,
+      "debt": 0,
+      "payout": {
+        "kind": "shards",
+        "n": 2
+      },
+      "chain": {
+        "openTx": "0x1c3c0843ea19409f9f0bce30705ebca62b601aa3cec3fcb413fea1c89a111ac3",
+        "payout": {
+          "token": 6,
+          "amount": "2"
+        }
+      }
+    },
+    "fin": {
+      "openTx": "0x1c3c0843ea19409f9f0bce30705ebca62b601aa3cec3fcb413fea1c89a111ac3",
+      "blockHash": "0x2778ae4164b16141dc09dc53ec78a2ee4f0a11fb84bda18258e14e50416de595",
+      "runData": "0x0003c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0100",
+      "result": {
+        "txHash": "0xb47ba7739284a8bfcafad1acea0177545736dd8f041a72891c59280f510449d7",
+        "index": 0,
+        "data": "0x0103c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c01001c3c0843ea19409f9f0bce30705ebca62b601aa3cec3fcb413fea1c89a111ac30000000002010806000000000000005759000000000000e75154cd0372cb1691297bae1963fbc985550c8372164ea1cc6349a167657bde901b617e6a0ba71405a5f72c6e402d82b84d43cfb20804c788be2e05b3819452"
+      },
+      "payout": {
+        "token": 6,
+        "amount": "2"
+      },
+      "closeTx": "0xb47ba7739284a8bfcafad1acea0177545736dd8f041a72891c59280f510449d7",
+      "claimTx": "0x9a680542413e3b48d964e11306b41f153bf1a33c7414962db36a168fb4bd5bd3"
+    }
+  },
+  {
+    "rec": {
+      "status": "extinguished",
+      "fights": 8,
+      "debt": 0,
+      "payout": {
+        "kind": "shards",
+        "n": 2
+      },
+      "chain": {
+        "openTx": "0xddb06a3176bf38743b0af72c4b4b11aa22ff2f29666d7441a30b295e336d4766",
+        "payout": {
+          "token": 6,
+          "amount": "2"
+        }
+      }
+    },
+    "fin": {
+      "openTx": "0xddb06a3176bf38743b0af72c4b4b11aa22ff2f29666d7441a30b295e336d4766",
+      "blockHash": "0x4f12380313081fd0111e6c3fb711a4c220c9600f0a52b4d2f41ecb46bfafabf3",
+      "runData": "0x0003c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0100",
+      "result": {
+        "txHash": "0xd5da644388cb1c7a13c3b5892532d3d2b1992d52ba656865869c702ce2821b64",
+        "index": 0,
+        "data": "0x0103c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0100ddb06a3176bf38743b0af72c4b4b11aa22ff2f29666d7441a30b295e336d4766000000000301080500000000000000d357000000000000c48f4c2a1cc4090d55315779a88511c39d8ab5e53886606b41c9183576037473696cb312bd30c8dd8f14443afaa369157d775c489de417d81d7230bc2cd29a3c"
+      },
+      "payout": {
+        "token": 6,
+        "amount": "2"
+      },
+      "closeTx": "0xd5da644388cb1c7a13c3b5892532d3d2b1992d52ba656865869c702ce2821b64",
+      "claimTx": "0x0e34d26df1e77552c9d26fd2567084d4388dcd4fda80e09c89d1667759369c1b"
+    }
+  }
+]

@@ -9,6 +9,8 @@ import { Result } from "./ui/Result";
 import { Settings } from "./ui/Settings";
 import { Title } from "./ui/Title";
 import { Toast, TooltipView } from "./ui/Overlays";
+import { ccc, client } from "./chain/chain";
+import { ChainOpView, SignerSync } from "./ui/Wallet";
 
 function useScale() {
   const calc = () => {
@@ -32,6 +34,13 @@ export function App() {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   }, [lang]);
   return (
+    <ccc.Provider
+      name="Embers"
+      defaultClient={client}
+      clientOptions={[{ name: "CKB Testnet", client }]}
+      locale={lang === "zh" ? "zh-Hans" : "en"}
+    >
+      <SignerSync />
     <div className="viewport">
       <div className="stage" style={{ width: 640 * scale, height: 360 * scale }}>
         {screen === "game" && <GameScreen scale={scale} />}
@@ -45,9 +54,11 @@ export function App() {
           {screen === "history" && <History />}
           {screen === "settings" && <Settings />}
           <TooltipView />
+          <ChainOpView />
           <Toast />
         </div>
       </div>
     </div>
+    </ccc.Provider>
   );
 }

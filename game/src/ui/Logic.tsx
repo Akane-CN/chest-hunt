@@ -41,7 +41,7 @@ const STATUS: { item: { en: string; zh: string }; state: "done" | "wip" | "plan"
   { item: { en: "Tape format, local verification and replay", zh: "磁带格式、本地验证与回放" }, state: "done" },
   { item: { en: "Claim cell + Fiber hold invoice payouts (Chest Hunt, testnet e2e)", zh: "Claim cell + Fiber hold invoice 发奖（宝箱猎人，测试网端到端）" }, state: "done" },
   { item: { en: "Verifier script on testnet: replays the tape, certifies the result in a cell", zh: "验证脚本已上测试网：重放磁带，把结果认证进 Cell" }, state: "done" },
-  { item: { en: "This game opening and closing runs on chain from the browser (wallet)", zh: "游戏在浏览器里直接开局、结束上链（钱包）" }, state: "wip" },
+  { item: { en: "Play on chain from the browser: connect a wallet (JoyID and others via CCC), open, record and claim", zh: "在浏览器里直接上链：连接钱包（经 CCC 支持 JoyID 等），开局、记录结果、领奖" }, state: "done" },
   { item: { en: "Ledger cards and Ash shards as xUDT tokens; commission minted on chain by a keyless mint lock", zh: "账本卡与灰烬碎片上链为 xUDT 代币；委托奖励由无私钥的铸币 lock 链上发放" }, state: "done" },
   { item: { en: "Opening a run checks the Ledger card tokens you hold", zh: "开局时检查你持有的账本卡代币" }, state: "done" },
   { item: { en: "Same-seed duels with card stakes; card trading (L1 sale lock / Fiber)", zh: "同种子对决押卡；卡牌交易（L1 挂单锁 / Fiber）" }, state: "plan" },

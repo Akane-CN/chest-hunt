@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PAGES } from "../content";
-import { deleteTape, startReplay, verifyHex } from "../game";
+import { deleteTape, startReplay, submitRecord, verifyHex } from "../game";
+import { txLink } from "../chain/chain";
 import { t } from "../i18n";
 import { useStore } from "../store";
 import { payoutText } from "./Result";
@@ -45,9 +46,24 @@ export function History() {
                 <td>{h.fights_passed}/9</td>
                 <td>{h.total_settlement.toLocaleString("en-US")}</td>
                 <td className="muted">{h.loadout.map((id) => PAGES[id].name[lang]).join(", ") || "—"}</td>
-                <td className="muted">{payoutText(h.payout, lang)}</td>
+                <td className="muted">
+                  {payoutText(h.payout, lang)}
+                  {h.chain && (
+                    <>
+                      {" · "}
+                      <a className="gold" href={txLink(h.chain.claimTx ?? h.chain.closeTx ?? h.chain.openTx)} target="_blank" rel="noreferrer">
+                        {h.chain.claimTx ? (lang === "zh" ? "已领取" : "claimed") : h.chain.closeTx ? (lang === "zh" ? "已上链" : "recorded") : lang === "zh" ? "已开局" : "opened"}
+                      </a>
+                    </>
+                  )}
+                </td>
                 <td>
                   <div className="row" style={{ gap: 2 }}>
+                    {h.chain && (!h.chain.closeTx || (h.chain.payout && !h.chain.claimTx)) && (
+                      <button className="btn orange" onClick={() => void submitRecord(h)}>
+                        {lang === "zh" ? "上链" : "Record"}
+                      </button>
+                    )}
                     <button className="btn" onClick={() => startReplay(h.hex)}>
                       {t("replay", lang)}
                     </button>

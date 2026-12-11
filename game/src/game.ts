@@ -6,7 +6,8 @@ import { PAGES, type Lang } from "./content";
 import { A, Engine, ERRORS, fromHex, toHex, type GameEvent, type State } from "./engine";
 import { ERROR_TEXT } from "./i18n";
 import * as db from "./persist";
-import { DEFAULT_PROFILE, useStore, type Commission, type Payout, type Profile, type TapeRecord } from "./store";
+import * as chain from "./chain/chain";
+import { DEFAULT_PROFILE, useStore, type ChainOp, type ChainRun, type Commission, type Payout, type Profile, type TapeRecord } from "./store";
 
 export interface Board {
   /** Plays the events of one action; resolves when the animation is done. */
@@ -33,6 +34,8 @@ export async function boot() {
   const saved = await db.get<SavedRun>("current");
   setVolume(profile.volume);
   st().set({ profile, history, hasSaved: !!saved, screen: "title" });
+  chain.onSignerChange(() => void refreshWallet());
+  void chain.reachable().then((ok) => st().set({ chainStatus: ok ? "ready" : "unavailable", chainMode: ok }));
 }
 
 export async function saveProfile(p: Partial<Profile>) {
@@ -41,7 +44,7 @@ export async function saveProfile(p: Partial<Profile>) {
   await db.set("profile", st().profile);
 }
 
-type SavedRun = { hex: string; loadout: number[]; commission: Commission | null };
+type SavedRun = { hex: string; loadout: number[]; commission: Commission | null; chain?: ChainRun };
 
 function random(n: number) {
   const b = new Uint8Array(n);
@@ -56,14 +59,14 @@ function begin(blockHash: Uint8Array, outPoint: Uint8Array, loadout: number[]) {
   engine.events(handle);
 }
 
-export function newRun(loadout: number[]) {
+export function newRun(loadout: number[], seedSource?: { blockHash: Uint8Array; outPoint: Uint8Array; chain: ChainRun }) {
   stopReplay();
-  // Off chain the seed source is random; on chain it is the run-opening block hash and the run Cell's out point.
-  begin(random(32), random(36), loadout);
+  // Practice: the seed source is random. On chain: the run-opening block hash and the run cell's out point.
+  begin(seedSource?.blockHash ?? random(32), seedSource?.outPoint ?? random(36), loadout);
   const state = engine.state(handle);
   // The commission is drawn from the seed, as on chain: nobody can choose it.
   const commission: Commission = { card: engine.commission(handle) };
-  st().set({ run: { mode: "play", loadout, commission }, state, selected: [], preview: null, busy: false, result: null, modal: null });
+  st().set({ run: { mode: "play", loadout, commission, chain: seedSource?.chain }, state, selected: [], preview: null, busy: false, result: null, modal: null });
   persistCurrent();
   st().go("game");
   const l = st().profile.lang;
@@ -84,14 +87,14 @@ export async function continueRun() {
   if (!t) return;
   for (const a of t.actions) engine.apply(handle, a);
   engine.events(handle);
-  st().set({ run: { mode: "play", loadout: saved.loadout, commission: saved.commission }, state: engine.state(handle), selected: [], preview: null, busy: false, modal: null });
+  st().set({ run: { mode: "play", loadout: saved.loadout, commission: saved.commission, chain: saved.chain }, state: engine.state(handle), selected: [], preview: null, busy: false, modal: null });
   st().go("game");
 }
 
 function persistCurrent() {
   const run = st().run;
   if (!run || run.mode !== "play") return;
-  const saved: SavedRun = { hex: toHex(engine.tape(handle)), loadout: run.loadout, commission: run.commission };
+  const saved: SavedRun = { hex: toHex(engine.tape(handle)), loadout: run.loadout, commission: run.commission, chain: run.chain };
   void db.set("current", saved);
   st().set({ hasSaved: true });
 }
@@ -184,7 +187,18 @@ async function finish() {
     return;
   }
   const hex = toHex(engine.tape(handle));
-  const payout = payoutFor(result, run.commission, result.state_hash);
+  let payout = payoutFor(result, run.commission, result.state_hash);
+  let chainRecord: TapeRecord["chain"];
+  if (run.chain) {
+    // On chain the mint lock pays exactly what the Rust payout says; show that.
+    const op = chain.outPointBytes(run.chain.openTx, 0);
+    const rc = engine.resultCell(fromHex(run.chain.runData), op, engine.tape(handle));
+    if ("error" in rc) throw new Error(rc.error);
+    const p = engine.payout(fromHex(rc.data));
+    const pay = p && !("error" in p) ? { token: p.token, amount: String(p.amount) } : null;
+    payout = toPayout(pay, result.status === "cleared" && result.debt === 0);
+    chainRecord = { ...run.chain, result: { txHash: "", index: 0, data: "0x" + rc.data }, payout: pay };
+  }
   const record: TapeRecord = {
     id: result.state_hash.slice(0, 16),
     date: Date.now(),
@@ -198,10 +212,12 @@ async function finish() {
     loadout: run.loadout,
     commission: run.commission,
     payout,
+    chain: chainRecord,
   };
-  // The payout is only granted once the tape verifies, as the chain would require.
+  // Practice runs: the payout is granted locally once the tape verifies, as the chain would require.
+  // Runs on chain are paid by the mint lock when the result is recorded and claimed.
   const check = engine.verifyTape(engine.tape(handle));
-  if (check.ok && check.state_hash === result.state_hash) {
+  if (!run.chain && check.ok && check.state_hash === result.state_hash) {
     const p = st().profile;
     if (payout.kind === "card") {
       const collection = [...p.collection];
@@ -218,6 +234,132 @@ async function finish() {
   st().set({ history, hasSaved: false, result: record });
   setTimeout(() => st().go("result"), 900);
 }
+
+function toPayout(p: { token: number; amount: string } | null, full: boolean): Payout {
+  if (!p) return { kind: "none" };
+  if (p.token === 6) return { kind: "shards", n: Number(p.amount) };
+  return { kind: "card", card: p.token, tier: full ? "full" : "lower" };
+}
+
+// ------------------------------------------------------------------ chain
+
+export async function refreshWallet() {
+  if (!chain.getSigner()) return st().set({ wallet: null });
+  st().set({ walletLoading: true });
+  try {
+    st().set({ wallet: await chain.readAccount() });
+  } catch (e) {
+    console.error(e);
+  } finally {
+    st().set({ walletLoading: false });
+  }
+}
+
+const L = () => st().profile.lang;
+const STEP_TEXT = {
+  build: { en: "Build the transaction", zh: "构建交易" },
+  sign: { en: "Sign in your wallet", zh: "在钱包中签名" },
+  send: { en: "Send to the network", zh: "发送到网络" },
+  commit: { en: "Wait for a block", zh: "等待出块" },
+};
+
+/** Runs one chain transaction with a progress panel; returns null if it failed. */
+async function withOp<T>(title: string, run: (progress: chain.Progress) => Promise<T>, prefix: ChainOp["steps"] = []): Promise<T | null> {
+  const steps = [...prefix, ...(["build", "sign", "send", "commit"] as const).map((k) => ({ label: STEP_TEXT[k][L()], state: "todo" as const }))];
+  const at = prefix.length;
+  const op: ChainOp = { title, steps };
+  st().set({ op });
+  const update = (i: number, state: ChainOp["steps"][number]["state"], hash?: string) => {
+    const cur = st().op;
+    if (!cur) return;
+    const steps = cur.steps.map((s, j) => (j < i && s.state === "active" ? { ...s, state: "done" as const } : j === i ? { ...s, state, hash: hash ?? s.hash } : s));
+    st().set({ op: { ...cur, steps } });
+  };
+  try {
+    const out = await run((step, info) => update(at + ["build", "sign", "send", "commit"].indexOf(step), "active", info?.hash));
+    const cur = st().op!;
+    st().set({ op: { ...cur, steps: cur.steps.map((s) => (s.state === "active" ? { ...s, state: "done" } : s)), done: true } });
+    return out;
+  } catch (e) {
+    const cur = st().op!;
+    const msg = String((e as Error)?.message ?? e).slice(0, 400);
+    st().set({ op: { ...cur, steps: cur.steps.map((s) => (s.state === "active" ? { ...s, state: "error" } : s)), error: msg } });
+    console.error(e);
+    return null;
+  }
+}
+
+/** Opens a run on chain, then starts it on the seed the block gives. */
+export async function newChainRun(loadout: number[]) {
+  const opened = await withOp(L() === "zh" ? "链上开局" : "Open a run on chain", (p) => chain.openRun(loadout, p));
+  if (!opened) return;
+  const chainRun: ChainRun = { openTx: opened.openTx, blockHash: opened.blockHash, runData: opened.runData };
+  st().set({ op: null });
+  newRun(loadout, { blockHash: fromHex(opened.blockHash), outPoint: chain.outPointBytes(opened.openTx, 0), chain: chainRun });
+  void refreshWallet();
+}
+
+/**
+ * Plays a run that is open on chain: continues the saved tape if this device has
+ * it, or starts it from its seed (run opened elsewhere, or the save was lost).
+ */
+export async function playOpenRun(cell: chain.CellRef) {
+  const saved = await db.get<SavedRun>("current");
+  if (saved?.chain?.openTx === cell.txHash) return continueRun();
+  try {
+    const blockHash = await chain.blockOf(cell.txHash);
+    const chainRun: ChainRun = { openTx: cell.txHash, blockHash, runData: cell.data };
+    newRun(chain.loadoutOf(cell.data), { blockHash: fromHex(blockHash), outPoint: chain.outPointBytes(cell.txHash, cell.index), chain: chainRun });
+  } catch (e) {
+    st().notify(String((e as Error).message ?? e), "error");
+  }
+}
+
+async function saveRecord(record: TapeRecord) {
+  const history = st().history.map((h) => (h.id === record.id && h.date === record.date ? record : h));
+  await db.set("history", history);
+  st().set({ history, result: st().result?.id === record.id ? record : st().result });
+}
+
+/** Records a finished run on chain (close), then claims its payout. */
+export async function submitRecord(record: TapeRecord) {
+  if (!record.chain) return;
+  let rec = record;
+  const c = rec.chain!;
+  const zh = L() === "zh";
+  if (!c.closeTx) {
+    const closed = await withOp(zh ? "把结果记上链" : "Record the result on chain", (p) =>
+      chain.closeRun(c.openTx, c.blockHash, fromHex(rec.hex), c.result!.data, p),
+    );
+    if (!closed) return;
+    rec = { ...rec, chain: { ...c, closeTx: closed.closeTx, result: closed.result } };
+    await saveRecord(rec);
+  }
+  const pay = rec.chain!.payout;
+  if (pay && !rec.chain!.claimTx) {
+    const claimed = await withOp(zh ? "领取委托奖励" : "Claim the commission", (p) => chain.claim(rec.chain!.result!, pay.token, BigInt(pay.amount), p));
+    if (!claimed) return;
+    rec = { ...rec, chain: { ...rec.chain!, claimTx: claimed.claimTx } };
+    await saveRecord(rec);
+    sfx("coin");
+  }
+  void refreshWallet();
+}
+
+/** Claims any unclaimed result cell found in the wallet. */
+export async function claimResultCell(cell: chain.CellRef) {
+  const p = engine.payout(fromHex(cell.data));
+  if (!p || "error" in p) return;
+  const done = await withOp(L() === "zh" ? "领取委托奖励" : "Claim the commission", (pr) => chain.claim(cell, p.token, BigInt(p.amount), pr));
+  if (done) sfx("coin");
+  void refreshWallet();
+}
+
+/** What a result cell pays, for display. */
+export const payoutOf = (data: string) => {
+  const p = engine.payout(fromHex(data));
+  return p && !("error" in p) ? p : null;
+};
 
 export async function craft() {
   const p = st().profile;

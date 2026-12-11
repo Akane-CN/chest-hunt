@@ -2,6 +2,7 @@ import { continueRun, saveProfile } from "../game";
 import { t } from "../i18n";
 import { useStore } from "../store";
 import { Sprite } from "./Sprite";
+import { WalletButton } from "./Wallet";
 
 export function Title() {
   const { profile, hasSaved, go } = useStore();
@@ -38,6 +39,7 @@ export function Title() {
         </button>
       </div>
       <div className="row" style={{ position: "absolute", right: 14, top: 12 }}>
+        <WalletButton />
         <button className={`btn ${lang === "en" ? "gold" : ""}`} onClick={() => void saveProfile({ lang: "en" })}>
           EN
         </button>

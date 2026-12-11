@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { PAGES } from "../content";
-import { startReplay, verifyHex } from "../game";
+import { startReplay, submitRecord, verifyHex } from "../game";
+import { txLink } from "../chain/chain";
+import type { TapeRecord } from "../store";
 import { t } from "../i18n";
 import { useStore, type Payout } from "../store";
 import { Sprite } from "./Sprite";
@@ -67,14 +69,20 @@ export function Result() {
           <div className="row" style={{ marginTop: 4 }}>
             {result.payout?.kind === "card" && <Sprite k={PAGES[result.payout.card].art} />}
             <div className="col">
-              <span className="orange">
-                {t("received", lang)}: {payoutText(result.payout, lang)}
-              </span>
-              <span className="muted">
-                {lang === "zh"
-                  ? "磁带在本地重放验证通过后才发放（上链后由验证脚本完成，奖励经 claim cell 发给玩家）。"
-                  : "Granted only after the tape replays to the same result (on chain: done by the verifier script, delivered through a claim cell)."}
-              </span>
+              {result.chain ? (
+                <ChainSteps record={result} lang={lang} />
+              ) : (
+                <>
+                  <span className="orange">
+                    {t("received", lang)}: {payoutText(result.payout, lang)}
+                  </span>
+                  <span className="muted">
+                    {lang === "zh"
+                      ? "离线练习：磁带在本地重放验证通过后发放到本设备的收藏。"
+                      : "Practice: granted to this device's collection after the tape replays to the same result."}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -122,5 +130,39 @@ export function Result() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** A run on chain: opened, recorded (tape verified by the script), claimed (minted by the mint lock). */
+export function ChainSteps({ record, lang }: { record: TapeRecord; lang: "en" | "zh" }) {
+  const c = record.chain!;
+  const zh = lang === "zh";
+  const owed = c.payout ? payoutText(record.payout, lang) : t("nothing", lang);
+  const done = !!c.closeTx && (!c.payout || !!c.claimTx);
+  const step = (ok: boolean, label: string, hash?: string) => (
+    <div className="row">
+      <span style={{ color: ok ? "var(--t)" : "var(--s)", width: 12 }}>{ok ? "✔" : "○"}</span>
+      <span className={ok ? "" : "muted"}>{label}</span>
+      {hash && (
+        <a className="gold" href={txLink(hash)} target="_blank" rel="noreferrer">
+          {hash.slice(0, 10)}…
+        </a>
+      )}
+    </div>
+  );
+  return (
+    <>
+      <span className="orange">
+        {zh ? "应得" : "Earned"}: {owed}
+      </span>
+      {step(true, zh ? "链上开局" : "Opened on chain", c.openTx)}
+      {step(!!c.closeTx, zh ? "结果上链（脚本重放磁带验证）" : "Result recorded (the script replays the tape)", c.closeTx)}
+      {c.payout && step(!!c.claimTx, zh ? "领取（铸币 lock 铸出奖励）" : "Claimed (the mint lock mints the reward)", c.claimTx)}
+      {!done && (
+        <button className="btn orange" style={{ alignSelf: "flex-start", marginTop: 3 }} onClick={() => void submitRecord(record)}>
+          {c.closeTx ? (zh ? "领取奖励" : "Claim reward") : c.payout ? (zh ? "记上链并领取（签名两次）" : "Record and claim (two signatures)") : zh ? "把结果记上链" : "Record on chain"}
+        </button>
+      )}
+    </>
   );
 }

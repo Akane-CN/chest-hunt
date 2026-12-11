@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Lang } from "./content";
 import type { Preview, State } from "./engine";
+import type { Account, CellRef } from "./chain/chain";
 
 export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings";
 
@@ -28,6 +29,15 @@ export type Commission = { card: number };
 
 export type Payout = { kind: "card"; card: number; tier: "full" | "lower" } | { kind: "shards"; n: number } | { kind: "none" };
 
+/** A run opened on chain: its seed source and its run cell data. */
+export type ChainRun = { openTx: string; blockHash: string; runData: string };
+
+/** On-chain progress of a finished run. */
+export type ChainRecord = ChainRun & { closeTx?: string; claimTx?: string; result?: CellRef; payout?: { token: number; amount: string } | null };
+
+export type OpStep = { label: string; state: "todo" | "active" | "done" | "error"; hash?: string };
+export type ChainOp = { title: string; steps: OpStep[]; error?: string; done?: boolean; note?: string };
+
 export type TapeRecord = {
   id: string;
   date: number;
@@ -41,9 +51,17 @@ export type TapeRecord = {
   loadout: number[];
   commission: Commission | null;
   payout: Payout | null;
+  chain?: ChainRecord;
 };
 
-export type RunMeta = { mode: "play" | "replay"; loadout: number[]; commission: Commission | null; actionsTotal?: number; actionIndex?: number };
+export type RunMeta = {
+  mode: "play" | "replay";
+  loadout: number[];
+  commission: Commission | null;
+  actionsTotal?: number;
+  actionIndex?: number;
+  chain?: ChainRun;
+};
 
 export type Tooltip = { x: number; y: number; top?: number; title: string; body?: string; color?: string } | null;
 export type Toast = { id: number; text: string; kind: "info" | "error" | "good" } | null;
@@ -70,6 +88,12 @@ type Store = {
   modal: Modal;
   result: TapeRecord | null;
   replayPaused: boolean;
+  /** "ready" when the testnet is reachable from this page. */
+  chainStatus: "unknown" | "unavailable" | "ready";
+  chainMode: boolean;
+  wallet: Account | null;
+  walletLoading: boolean;
+  op: ChainOp | null;
   set: (p: Partial<Store>) => void;
   setProfile: (p: Partial<Profile>) => void;
   go: (screen: Screen) => void;
@@ -94,6 +118,11 @@ export const useStore = create<Store>((set, get) => ({
   modal: null,
   result: null,
   replayPaused: false,
+  chainStatus: "unknown",
+  chainMode: true,
+  wallet: null,
+  walletLoading: false,
+  op: null,
   set: (p) => set(p),
   setProfile: (p) => set({ profile: { ...get().profile, ...p } }),
   go: (screen) => set({ prev: get().screen, screen, tooltip: null, modal: null }),

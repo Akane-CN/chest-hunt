@@ -5,5 +5,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: "./",
   plugins: [react()],
-  build: { target: "es2022", assetsInlineLimit: 0, chunkSizeWarningLimit: 1500 },
+  // The deployment record lives in ../contracts.
+  server: { fs: { allow: [".."] } },
+  build: { target: "es2022", assetsInlineLimit: 0, chunkSizeWarningLimit: 4000 },
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { A, Engine } from "../src/engine";
+import { A, Engine, fromHex, toHex } from "../src/engine";
 
 const wasm = readFileSync(new URL("../public/embers.wasm", import.meta.url));
 
@@ -83,5 +83,11 @@ describe("embers.wasm", () => {
       expect(parseInt(rc.data.slice((run.length + 36) * 2, (run.length + 37) * 2), 16)).toBe(engine.commission(h));
     }
     expect("error" in engine.resultCell(new Uint8Array([0, 3]), outPoint, tape)).toBe(true);
+  });
+
+  it("reads hex with or without 0x", () => {
+    expect(toHex(fromHex("0x00ff10"))).toBe("00ff10");
+    expect(toHex(fromHex("00ff10"))).toBe("00ff10");
+    expect(fromHex("0x" + "ab".repeat(32)).length).toBe(32);
   });
 });

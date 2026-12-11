@@ -13,6 +13,20 @@ import { useStore } from "./store";
 // For automated play-testing from the browser console.
 (window as unknown as { embers: unknown }).embers = { store: useStore, game };
 
+// Test builds only (VITE_TEST_HOOKS=1): drive the chain flows with a testnet key
+// instead of a wallet, for automated end-to-end tests. Never in a normal build.
+if (import.meta.env.VITE_TEST_HOOKS === "1") {
+  void import("./chain/chain").then((chain) => {
+    const w = window as unknown as { embers: Record<string, unknown>; embersTestSigner?: boolean };
+    w.embers.chain = {
+      useKey(privateKey: string) {
+        w.embersTestSigner = true;
+        chain.setSigner(new chain.ccc.SignerCkbPrivateKey(chain.client, privateKey));
+      },
+    };
+  });
+}
+
 const FONT = '12px "Fusion Pixel 12px Proportional Simplified Chinese"';
 
 /** Loads the font subsets for every character the game can show, so canvas text never falls back. */

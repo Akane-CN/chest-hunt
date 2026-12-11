@@ -3,3 +3,5 @@ public/embers.wasm
 public/atlas.png
 public/atlas.json
 public/bg/
+dist-test/
+e2e-shots/
