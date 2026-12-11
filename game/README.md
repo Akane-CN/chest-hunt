@@ -30,7 +30,7 @@ Connect a wallet from the title screen (the CCC connector: JoyID, MetaMask, UniS
 - After the run, **Record and claim** sends two transactions: the result (the script replays the tape) and the claim (the mint lock mints the reward).
 - Unclaimed results in the wallet are listed with a **Claim** button.
 
-About 700 testnet CKB covers a run; the Black Ledger links to the faucet when the wallet has less. Every transaction shows its steps (build, sign, send, wait for a block) with an explorer link. **Practice** keeps the offline mode and its local collection.
+About 700 testnet CKB covers a run. A wallet with less gets a **starter grant** button: 1,000 testnet CKB from the sponsor pool, delivered through a fiber-claim-cell claim cell in two transactions that need no signature and no CKB (see [contracts](../contracts/README.md#new-players-with-no-ckb-the-sponsor-pool)); the faucet link stays as another way. Every transaction shows its steps (build, sign, send, wait for a block) with an explorer link. **Practice** keeps the offline mode and its local collection.
 
 The wallet signs in witness 0 on a plain cell of the player's; the run cell's own witness carries only the tape, so no wallet can disturb it. The code is in `src/chain/chain.ts`. Pages hosted inside a sandbox that blocks outside requests (such as a claude.ai artifact) cannot reach the network and offer practice only.
 

@@ -44,6 +44,7 @@ const STATUS: { item: { en: string; zh: string }; state: "done" | "wip" | "plan"
   { item: { en: "Play on chain from the browser: connect a wallet (JoyID and others via CCC), open, record and claim", zh: "在浏览器里直接上链：连接钱包（经 CCC 支持 JoyID 等），开局、记录结果、领奖" }, state: "done" },
   { item: { en: "Ledger cards and Ash shards as xUDT tokens; commission minted on chain by a keyless mint lock", zh: "账本卡与灰烬碎片上链为 xUDT 代币；委托奖励由无私钥的铸币 lock 链上发放" }, state: "done" },
   { item: { en: "Opening a run checks the Ledger card tokens you hold", zh: "开局时检查你持有的账本卡代币" }, state: "done" },
+  { item: { en: "New players with no CKB: a sponsor pool grant through a fiber-claim-cell claim cell, no signature", zh: "没有 CKB 的新玩家：赞助池经 fiber-claim-cell 的 claim cell 发放，无需签名" }, state: "done" },
   { item: { en: "Same-seed duels with card stakes; card trading (L1 sale lock / Fiber)", zh: "同种子对决押卡；卡牌交易（L1 挂单锁 / Fiber）" }, state: "plan" },
 ];
 

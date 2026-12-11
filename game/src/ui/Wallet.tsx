@@ -67,6 +67,7 @@ export function ChainOpView() {
           </div>
         ))}
       </div>
+      {op.note && <p className="muted" style={{ marginTop: 6 }}>{op.note}</p>}
       {!finished && (
         <p className="muted" style={{ marginTop: 6 }}>
           {zh ? "测试网出块约 10 秒，交易通常一两分钟内上链。" : "Testnet makes a block about every 10 seconds; a transaction usually lands within a minute or two."}

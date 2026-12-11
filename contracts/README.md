@@ -2,10 +2,11 @@ English | [中文](README.zh-CN.md)
 
 # Embers · on-chain scripts
 
-Two CKB scripts, built from the same Rust rules engine the browser runs as WebAssembly:
+Three CKB scripts; the first two are built from the same Rust rules engine the browser runs as WebAssembly:
 
 - **`embers-run`** (type script) replays a run's tape on chain and certifies the result in a cell. It also checks, when a run opens, that the player holds the Ledger cards the run brings.
 - **`embers-mint`** (lock) guards the token mints. Each Ledger card and the Ash shards are xUDT tokens whose owner is this lock. Anyone can spend a mint cell without a signature, but only to mint exactly what the result cells burned in the same transaction earn. No operator holds a key that can mint.
+- **`embers-sponsor`** (lock) holds a sponsor's pool of testnet CKB, so that a player with none can start: anyone can turn a pool cell into a fixed grant paid through a fiber-claim-cell claim cell (see [below](#new-players-with-no-ckb-the-sponsor-pool)).
 
 ## Deployed on testnet
 
@@ -46,6 +47,42 @@ End-to-end on testnet: [reports/chain-e2e.json](../reports/chain-e2e.json).
 | Not cleared | 1 Ash shard per Night passed (every 3 fights) |
 
 Without its mint cell in the inputs, xUDT refuses any minting. Burning the result cell makes sure each result is paid once. Both rules live in [`embers-core/src/cells.rs`](../engine/crates/embers-core/src/cells.rs), shared by the scripts, the tests and the browser.
+
+## New players with no CKB: the sponsor pool
+
+A player who holds no CKB at all can still play on chain and be paid. **`embers-sponsor`** is a lock for pool cells funded by a sponsor. It works with fiber-claim-cell's **async-claim-lock** (RFC 0001), the claim cell from Chest Hunt, already deployed on testnet:
+
+1. **Grant.** Anyone, with no signature, turns a pool cell into the pool cell back plus a claim cell. The claim cell pays exactly the grant (1,000 testnet CKB) to the new player, and can be refunded only to the sponsor, after an expiry at most 30 days away. The pool cell must be the transaction's only input, and the fee comes out of the pool, at most 0.01 CKB.
+2. **Claim.** The page claims the claim cell into the player's wallet with a preimage only it knows. The claim lock takes the fee out of the cell itself, so the player needs no CKB and signs nothing.
+3. The player now plays like anyone else: open, record, claim. If nobody claims a grant, the claim cell goes back to the sponsor after its expiry.
+
+The pool can also be returned whole to the sponsor, by anyone, in a transaction with one output to the sponsor's lock.
+
+| | |
+| --- | --- |
+| `embers-sponsor` code hash | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a` (`data2`, 17,592 B) |
+| Cell dep | `0x31e0eda8…6fda` index 0 |
+| Pool cells | 3 × 10,000 testnet CKB ([funding tx](https://testnet.explorer.nervos.org/transaction/0x0035c6d5683a6d2c2dbba25eeee3ae194ef75c260c37ff02e886945c5f668e58)) |
+| async-claim-lock | `0x8db24f4d…e623` (`data2`), cell dep `0xb367c3c1…e186` index 0, from [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) |
+| Grant | 1,000 CKB per claim cell, refundable to the sponsor after 7 days (the script allows at most 30) |
+
+Pool args (68 bytes): claim lock code hash ‖ the sponsor's lock hash, first 20 bytes ‖ grant (u64 LE, shannons) ‖ maximum window in seconds (u64 LE). The expiry is bounded by the header in `header_deps[0]`: an old header only brings the refund earlier, which favours the sponsor.
+
+| Code | Meaning |
+| --- | --- |
+| 40 | bad args |
+| 41 | the pool cell is not the only input |
+| 42 | wrong number of outputs |
+| 43 | the pool is not given back, or keeps too little |
+| 44 | output 1 is not an async-claim-lock claim cell |
+| 45 | the claim cell refunds to someone other than the sponsor |
+| 46 | the claim cell does not pay exactly the grant |
+| 47 | expiry not an absolute timestamp, or too late |
+| 48 | no header in `header_deps` |
+| 49 | type or data where none is allowed |
+| 50 | a return that does not go to the sponsor |
+
+Anyone can draw grants, and there is no per-player limit: that is fine on testnet, where the sponsor refills the pool from the faucet. Mainnet would need a limit, for example one grant per run cell.
 
 ## Exit codes
 
@@ -102,6 +139,5 @@ Build notes: CKB-VM has no atomic instructions, so the scripts read molecule dat
 
 ## Not yet
 
-- Delivering rewards to a newcomer with no CKB: the reward cell needs about 142 CKB of capacity. The planned answer is the claim-cell delivery from Chest Hunt.
 - The browser opening, closing and claiming through a wallet. Today the scripts in `scripts/chain/` do it with a test key.
 - A player can try a seed offline many times before closing. The result is still exactly what the tape says, but the best line can be searched. Same-seed duels and time limits are the planned answer.

@@ -198,6 +198,96 @@ export const loadoutOf = (runData: string) => {
   return Array.from(b.slice(35, 35 + b[34]));
 };
 
+// ------------------------------------------------------------------ sponsor
+
+/** The sponsor pool, if deployed: a grant of testnet CKB for players who have none. */
+export const sponsor = (deployment as { sponsor?: SponsorInfo }).sponsor ?? null;
+type SponsorInfo = {
+  codeHash: string;
+  args: string;
+  grant: string;
+  cellDep: { txHash: string; index: number };
+  claimLock: { codeHash: string; cellDep: { txHash: string; index: number } };
+};
+const CLAIM_FEE_CAP = 1_000_000n;
+const POOL_FEE = 100_000n;
+const GRANT_WINDOW_SECS = 7n * 24n * 3600n;
+
+/** The grant in shannons. */
+export const grantAmount = () => (sponsor ? BigInt(sponsor.grant) : 0n);
+
+/**
+ * Gets the sponsor's grant to the connected wallet, with no CKB and no signature:
+ * 1. any page may turn a pool cell into a claim cell (fiber-claim-cell's
+ *    async-claim-lock) that pays the grant to this wallet, refundable to the
+ *    sponsor after 7 days;
+ * 2. the claim cell is claimed at once with a preimage only this page knows;
+ *    the claim lock takes the fee out of the cell itself.
+ */
+export async function requestGrant(onStep: (i: number, state: "active" | "done", hash?: string) => void) {
+  if (!signer || !sponsor) throw new Error("no wallet or no sponsor");
+  const { script: lock } = await signer.getRecommendedAddressObj();
+  const grant = BigInt(sponsor.grant);
+  const poolLock = ccc.Script.from({ codeHash: sponsor.codeHash, hashType: "data2", args: sponsor.args });
+  const pools = (await collect(poolLock, undefined)).filter((c) => c.cellOutput.capacity >= grant * 2n);
+  if (!pools.length) throw new Error("the sponsor pool is empty");
+
+  // A preimage only this page knows; its hash goes into the claim cell.
+  const preimage = crypto.getRandomValues(new Uint8Array(32));
+  const tip = await client.getTipHeader();
+  const expiry = (1n << 62n) | (tip.timestamp / 1000n + GRANT_WINDOW_SECS);
+  const claimArgs = ccc.bytesConcat(
+    [0],
+    ccc.hashCkb(preimage),
+    ccc.bytesFrom(lock.hash()).slice(0, 20),
+    ccc.bytesFrom(sponsor.args).slice(32, 52),
+    ccc.numLeToBytes(expiry, 8),
+    ccc.numLeToBytes(grant, 8),
+  );
+  const claimLock = ccc.Script.from({ codeHash: sponsor.claimLock.codeHash, hashType: "data2", args: ccc.hexFrom(claimArgs) });
+
+  // 1. Grant: pool cell in, pool back and a claim cell out. Contended pools: try another.
+  onStep(0, "active");
+  let grantTx = "";
+  for (const pool of pools.sort(() => Math.random() - 0.5).slice(0, 3)) {
+    const tx = ccc.Transaction.from({
+      inputs: [{ previousOutput: pool.outPoint }],
+      outputs: [
+        { lock: poolLock, capacity: pool.cellOutput.capacity - grant - CLAIM_FEE_CAP - POOL_FEE },
+        { lock: claimLock, capacity: grant + CLAIM_FEE_CAP },
+      ],
+      outputsData: ["0x", "0x"],
+      cellDeps: [dep(sponsor.cellDep)],
+      headerDeps: [tip.hash],
+    });
+    try {
+      grantTx = await client.sendTransaction(tx);
+      break;
+    } catch (e) {
+      if (!/Dead|Resolve|Unknown|conflict|Duplicated/i.test(String((e as Error).message ?? e))) throw e;
+    }
+  }
+  if (!grantTx) throw new Error("the sponsor pool is busy; try again");
+  onStep(0, "active", grantTx);
+  await client.waitTransaction(grantTx, 0, 900_000, 3000);
+  onStep(0, "done", grantTx);
+
+  // 2. Claim: the claim cell is the only input; the witness lock is the preimage.
+  onStep(1, "active");
+  const claimTx = ccc.Transaction.from({
+    inputs: [{ previousOutput: { txHash: grantTx, index: 1 } }],
+    outputs: [{ lock, capacity: grant }],
+    outputsData: ["0x"],
+    cellDeps: [dep(sponsor.claimLock.cellDep)],
+  });
+  claimTx.setWitnessArgsAt(0, ccc.WitnessArgs.from({ lock: ccc.hexFrom(preimage) }));
+  const claimHash = await client.sendTransaction(claimTx);
+  onStep(1, "active", claimHash);
+  await client.waitTransaction(claimHash, 0, 900_000, 3000);
+  onStep(1, "done", claimHash);
+  return { grantTx, claimTx: claimHash };
+}
+
 export const shortAddress = (a: string) => `${a.slice(0, 10)}…${a.slice(-6)}`;
 export const ckbText = (shannons: bigint) => ccc.fixedPointToString(shannons, 8).replace(/\.\d+$/, "");
 export const outPointBytes = (txHash: string, index: number) => ccc.bytesConcat(txHash, ccc.numLeToBytes(index, 4));

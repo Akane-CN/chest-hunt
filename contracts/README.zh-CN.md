@@ -2,10 +2,11 @@
 
 # 余烬 · 链上脚本
 
-两个 CKB 脚本，都用浏览器里跑的那份 Rust 规则引擎构建（浏览器里是 WebAssembly）：
+三个 CKB 脚本；前两个都用浏览器里跑的那份 Rust 规则引擎构建（浏览器里是 WebAssembly）：
 
 - **`embers-run`**（type script）：在链上重放一局的磁带，把结果认证进一个 Cell；开局时还检查玩家确实持有这局带的账本卡。
 - **`embers-mint`**（lock）：守住代币的铸造。每种账本卡和灰烬碎片都是 xUDT 代币，owner 都是这个 lock。任何人不用签名就能花费铸币 Cell，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量。没有任何运营方持有能增发的私钥。
+- **`embers-sponsor`**（lock）：保管赞助方的测试网 CKB 池子，让没有 CKB 的玩家也能开始。任何人都可以把一个池子 Cell 变成固定额度的赞助，经 fiber-claim-cell 的 claim cell 发放（见[下文](#没有-ckb-的新玩家赞助池)）。
 
 ## 测试网部署
 
@@ -46,6 +47,42 @@
 | 未通关 | 每通过 1 夜（3 场）得 1 片灰烬碎片 |
 
 输入里没有铸币 Cell 时，xUDT 拒绝任何增发。销毁结果 Cell 保证每个结果只兑付一次。这两条规则都写在 [`embers-core/src/cells.rs`](../engine/crates/embers-core/src/cells.rs)，脚本、测试和浏览器共用。
+
+## 没有 CKB 的新玩家：赞助池
+
+一分 CKB 都没有的玩家，也能在链上玩并领到奖励。**`embers-sponsor`** 是赞助池 Cell 的 lock，池子里的 CKB 由赞助方存入。它配合 fiber-claim-cell 的 **async-claim-lock**（RFC 0001，宝箱猎人用的那个 claim cell，已部署在测试网）工作：
+
+1. **发放**：任何人不用签名，都可以把一个池子 Cell 变成「池子 Cell 原样还回 + 一个 claim cell」。这个 claim cell 正好付给新玩家赞助额（1,000 测试网 CKB），只能退回给赞助方，过期时间最多 30 天。交易只能有池子这一个输入，手续费从池子里扣，最多 0.01 CKB。
+2. **领取**：页面用只有它知道的原像，把 claim cell 领进玩家钱包。claim lock 从 Cell 自己里扣手续费，所以玩家不需要任何 CKB，也不用签名。
+3. 之后玩家和其他人一样开局、记录结果、领奖。没人领的赞助过期后退回赞助方。
+
+任何人还可以把整个池子退还给赞助方：交易只有一个输出，付给赞助方的 lock。
+
+| | |
+| --- | --- |
+| `embers-sponsor` code hash | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a`（`data2`，17,592 B） |
+| Cell dep | `0x31e0eda8…6fda` 第 0 个 |
+| 池子 Cell | 3 × 10,000 测试网 CKB（[注资交易](https://testnet.explorer.nervos.org/transaction/0x0035c6d5683a6d2c2dbba25eeee3ae194ef75c260c37ff02e886945c5f668e58)） |
+| async-claim-lock | `0x8db24f4d…e623`（`data2`），cell dep `0xb367c3c1…e186` 第 0 个，来自 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) |
+| 赞助额 | 每个 claim cell 1,000 CKB，7 天后可退回赞助方（脚本允许最多 30 天） |
+
+池子 args（68 字节）：claim lock 的 code hash ‖ 赞助方 lock hash 的前 20 字节 ‖ 赞助额（u64 LE，shannon）‖ 最长期限，单位秒（u64 LE）。过期时间以 `header_deps[0]` 的区块头为上限计算：用旧区块头只会让退款更早生效，对赞助方有利。
+
+| 代码 | 含义 |
+| --- | --- |
+| 40 | args 无效 |
+| 41 | 池子 Cell 不是唯一输入 |
+| 42 | 输出数量不对 |
+| 43 | 池子没有还回，或留下的太少 |
+| 44 | 第 1 个输出不是 async-claim-lock 的 claim cell |
+| 45 | claim cell 的退款方不是赞助方 |
+| 46 | claim cell 付的不是正好的赞助额 |
+| 47 | 过期时间不是绝对时间戳，或太晚 |
+| 48 | `header_deps` 里没有区块头 |
+| 49 | 出现了不允许的 type 或 data |
+| 50 | 退还的去向不是赞助方 |
+
+任何人都能领取赞助，也没有每人限额。在测试网上这没问题，赞助方可以从水龙头给池子补充；上主网则需要加限制，例如每个对局 Cell 只能领一次。
 
 ## 退出码
 
@@ -102,6 +139,5 @@
 
 ## 还没做
 
-- 把奖励发给没有 CKB 的新玩家：奖励 Cell 需要约 142 CKB 容量。计划用宝箱猎人的 claim cell 发放机制。
 - 浏览器通过钱包直接开局、结束、领奖。目前由 `scripts/chain/` 里的脚本用测试私钥完成。
 - 玩家可以在结束前离线反复试同一个种子：结果仍然完全由磁带决定，但可以搜索最优打法。计划用同种子对决和时间限制来应对。

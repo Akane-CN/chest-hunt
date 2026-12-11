@@ -98,5 +98,29 @@
       "size": 42304,
       "deployedAt": "2026-12-11T05:09:22.130Z"
     }
-  ]
+  ],
+  "sponsor": {
+    "codeHash": "0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a",
+    "hashType": "data2",
+    "cellDep": {
+      "txHash": "0x31e0eda8aae91c4c3132e2c9bcf1c6cad54ca25c141923c9d213a71069126fda",
+      "index": 0,
+      "depType": "code"
+    },
+    "size": 17592,
+    "args": "0x8db24f4dc53d59e572397ee60c9fb1783f7a15cb22908b85ce329edca71de623c0f7887b08c6ff5cb1722949cec7fe358eb15c6400e8764817000000008d270000000000",
+    "grant": "100000000000",
+    "windowSecs": 2592000,
+    "sponsorLockHash": "0xc0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c",
+    "claimLock": {
+      "codeHash": "0x8db24f4dc53d59e572397ee60c9fb1783f7a15cb22908b85ce329edca71de623",
+      "hashType": "data2",
+      "cellDep": {
+        "txHash": "0xb367c3c1a9b840df3c4ea5838ec2190a1a6a16f61da9961912c38d5dd520e186",
+        "index": 0,
+        "depType": "code"
+      }
+    },
+    "deployedAt": "2026-12-11T20:00:39.133Z"
+  }
 }

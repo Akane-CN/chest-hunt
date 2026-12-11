@@ -355,6 +355,33 @@ export async function claimResultCell(cell: chain.CellRef) {
   void refreshWallet();
 }
 
+/** Gets the sponsor's starter grant into the connected wallet (no CKB, no signature). */
+export async function getGrant() {
+  const zh = L() === "zh";
+  const op: ChainOp = {
+    title: zh ? "新手赞助" : "Starter grant",
+    steps: [
+      { label: zh ? "赞助池生成 claim cell" : "The pool makes a claim cell for you", state: "todo" },
+      { label: zh ? "用原像领进你的钱包" : "Claim it into your wallet", state: "todo" },
+    ],
+    note: zh ? "两笔交易都不需要你签名，也不需要你有 CKB。" : "Neither transaction needs your signature or any CKB.",
+  };
+  st().set({ op });
+  try {
+    await chain.requestGrant((i, state, hash) => {
+      const cur = st().op;
+      if (!cur) return;
+      st().set({ op: { ...cur, steps: cur.steps.map((s, j) => (j === i ? { ...s, state, hash: hash ?? s.hash } : s)) } });
+    });
+    st().set({ op: { ...st().op!, done: true } });
+    sfx("coin");
+  } catch (e) {
+    const cur = st().op!;
+    st().set({ op: { ...cur, steps: cur.steps.map((s) => (s.state === "active" ? { ...s, state: "error" } : s)), error: String((e as Error).message ?? e).slice(0, 400) } });
+  }
+  void refreshWallet();
+}
+
 /** What a result cell pays, for display. */
 export const payoutOf = (data: string) => {
   const p = engine.payout(fromHex(data));

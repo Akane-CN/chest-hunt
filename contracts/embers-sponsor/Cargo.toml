@@ -1,0 +1,22 @@
+[package]
+name = "embers-sponsor"
+description = "CKB lock for the Embers sponsor pool: anyone may turn a fixed grant into a claim cell for a new player"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/Akane-CN/embers"
+
+[dependencies]
+ckb-std = "1.1"
+
+# A workspace of its own: this crate only builds for riscv64imac-unknown-none-elf.
+[workspace]
+
+[profile.release]
+overflow-checks = true
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+debug = false

@@ -1,0 +1,58 @@
+{
+  "newcomer": "a fresh key with 0 CKB",
+  "grant": [
+    "done:\u8d5e\u52a9\u6c60\u751f\u6210 claim cell 0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778",
+    "done:\u7528\u539f\u50cf\u9886\u8fdb\u4f60\u7684\u94b1\u5305 0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f"
+  ],
+  "runs": [
+    {
+      "rec": {
+        "status": "cleared",
+        "fights": 9,
+        "debt": 8,
+        "payout": {
+          "kind": "shards",
+          "n": 3
+        },
+        "chain": {
+          "openTx": "0x6750df54b820505a05799cbbd65bc467ce73951583adeb105afcb3c8f10950f9",
+          "payout": {
+            "token": 6,
+            "amount": "3"
+          }
+        }
+      },
+      "fin": {
+        "openTx": "0x6750df54b820505a05799cbbd65bc467ce73951583adeb105afcb3c8f10950f9",
+        "blockHash": "0x4aac1ff0d72b30e44952dde96408d7d8de5e30f6dfa068224dae11fc055dd2a7",
+        "runData": "0x0003e74f82f170c48307200b5af6d0249766cb87b03b81073a3800641f1a34c34e3200",
+        "result": {
+          "txHash": "0x94b26de3569f8ab7da9fc76da346668ef6852fe9e11900bfa772fd7e77b6d7cb",
+          "index": 0,
+          "data": "0x0103e74f82f170c48307200b5af6d0249766cb87b03b81073a3800641f1a34c34e32006750df54b820505a05799cbbd65bc467ce73951583adeb105afcb3c8f10950f9000000000000090000000008000000bc530000000000007495b9b8a6ae63850d30ba4460ab23e07e617253adee1db4d28d03fd72a3a5c417761a925472f0626b5108117fa2c99f162db896ba227738142f3385ba5a54bf"
+        },
+        "payout": {
+          "token": 6,
+          "amount": "3"
+        },
+        "closeTx": "0x94b26de3569f8ab7da9fc76da346668ef6852fe9e11900bfa772fd7e77b6d7cb",
+        "claimTx": "0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9"
+      }
+    }
+  ],
+  "walletAfter": {
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqt60qm9j358tcskztk4qfd8ej33k0d0l3c0eu62x",
+    "ckb": "85799997200",
+    "tokens": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "3"
+    ],
+    "results": 0,
+    "openRuns": 0
+  }
+}

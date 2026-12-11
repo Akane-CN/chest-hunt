@@ -1,4 +1,6 @@
 //! Runs the embers-run type script in CKB-VM through ckb-testtool.
 //! Build the script first: (cd ../embers-run && cargo build --release)
 #[cfg(test)]
+mod sponsor;
+#[cfg(test)]
 mod tests;

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { FAUCET, MIN_CKB, ckbText } from "../chain/chain";
+import { FAUCET, MIN_CKB, ckbText, grantAmount, sponsor } from "../chain/chain";
 import { PAGES } from "../content";
-import { claimResultCell, craft, newChainRun, newRun, payoutOf, playOpenRun } from "../game";
+import { claimResultCell, craft, getGrant, newChainRun, newRun, payoutOf, playOpenRun } from "../game";
 import { t } from "../i18n";
 import { owned, useStore } from "../store";
 import { Sprite } from "./Sprite";
@@ -157,9 +157,14 @@ export function LedgerScreen() {
           {onChain && wallet && !lowFunds && (zh ? `开局需签名一次，结束与领奖各一次。余额 ${ckbText(wallet.ckb)} CKB。` : `One signature to open, one to record, one to claim. Balance ${ckbText(wallet.ckb)} CKB.`)}
           {lowFunds && (
             <span className="red">
-              {zh ? "测试网 CKB 不足（约需 700）：" : "Not enough testnet CKB (about 700 needed): "}
+              {zh ? "测试网 CKB 不足（约需 700）。" : "Not enough testnet CKB (about 700 needed). "}
+              {sponsor && (
+                <button className="btn gold" style={{ margin: "0 4px" }} onClick={() => void getGrant()}>
+                  {zh ? `领取新手赞助 ${ckbText(grantAmount())} CKB` : `Get a starter grant of ${ckbText(grantAmount())} CKB`}
+                </button>
+              )}
               <a className="gold" href={`${FAUCET}/?address=${wallet!.address}`} target="_blank" rel="noreferrer">
-                {zh ? "去水龙头领取" : "get some from the faucet"}
+                {zh ? "或去水龙头" : "or use the faucet"}
               </a>
             </span>
           )}
