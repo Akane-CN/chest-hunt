@@ -70,7 +70,7 @@
 | 代币与奖励 | `embers-mint`：没有私钥的铸币权，只铸出销毁的结果应得的数量 | `contracts/embers-mint` |
 | 新玩家 | `embers-sponsor`，配合 fiber-claim-cell 的 async-claim-lock | `contracts/embers-sponsor` |
 | 钱包游玩 | 开局、记录结果、领奖、领赞助、从链上继续；带浏览器链接的进度面板 | `game/src/chain/` |
-| 不依赖服务调 UI | 引擎构建产物已提交；模拟链（`npm run dev:mock`、`?mockchain`） | `game/` |
+| 不依赖服务调 UI | 引擎构建产物已提交；模拟链（`npm run dev:mock`，或开发服务器上的 `?mockchain`） | `game/` |
 | 部署 | GitHub Pages 工作流；写给 Agent 的部署说明 | `.github/workflows/pages.yml`、`DEPLOY.md` |
 | 证据 | 每个流程的测试网交易；记录；开发日志 | `reports/`、`docs/devlog/` |
 

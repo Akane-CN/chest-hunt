@@ -49,5 +49,9 @@ const root = createRoot(document.getElementById("root")!);
 root.render(<App />);
 initAudio();
 Promise.all([loadFonts(), loadAtlas(), boot()]).catch((e) => {
-  document.getElementById("root")!.innerHTML = `<p class="loading" style="padding:16px">Failed to start: ${String(e)}</p>`;
+  const p = document.createElement("p");
+  p.className = "loading";
+  p.style.padding = "16px";
+  p.textContent = `Failed to start: ${String(e)}`;
+  document.getElementById("root")!.replaceChildren(p);
 });

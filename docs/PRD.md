@@ -70,7 +70,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Tokens and rewards | `embers-mint`: keyless minting of exactly what burned results earn | `contracts/embers-mint` |
 | Newcomers | `embers-sponsor` with fiber-claim-cell's async-claim-lock | `contracts/embers-sponsor` |
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
-| UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, `?mockchain`) | `game/` |
+| UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
 | Deployment | GitHub Pages workflow; agent-oriented instructions | `.github/workflows/pages.yml`, `DEPLOY.md` |
 | Evidence | Testnet transactions for every flow; reports; devlog | `reports/`, `docs/devlog/` |
 

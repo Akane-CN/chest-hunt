@@ -6,9 +6,11 @@ import { ccc } from "@ckb-ccc/connector-react";
 import deployment from "../../../contracts/deployments/testnet.json";
 import { mock } from "./mock";
 
-/** Simulated chain for UI work: `npm run dev:mock`, or `?mockchain` / `?mockchain=rich` in the URL. */
+/** Simulated chain for UI work: `npm run dev:mock`, or `?mockchain` / `?mockchain=rich` on the dev server. */
 export const MOCK =
-  import.meta.env.VITE_MOCK_CHAIN === "1" || (typeof location !== "undefined" && new URLSearchParams(location.search).has("mockchain"));
+  import.meta.env.VITE_MOCK_CHAIN === "1" ||
+  // The URL switch works on the dev server only, so a link to the live site cannot show a fake wallet.
+  (import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).has("mockchain"));
 export { mock };
 
 export const EXPLORER = "https://testnet.explorer.nervos.org";
@@ -62,6 +64,10 @@ export type Account = {
 };
 
 const amountOf = (data: string) => ccc.numLeFromBytes(ccc.bytesFrom(data).slice(0, 16));
+/** Plain cells only: anyone can put a cell under a shared lock, with a type or data that would break our transaction. */
+const isPlain = (c: ccc.Cell) => !c.cellOutput.type && c.outputData === "0x";
+/** A run or result cell that names `lockHash` as its player (kind ‖ version ‖ player lock hash ‖ …). */
+const namesPlayer = (c: ccc.Cell, lockHash: string) => c.outputData.slice(6, 70) === lockHash.slice(2);
 const refOf = (c: ccc.Cell): CellRef => ({ txHash: c.outPoint.txHash, index: Number(c.outPoint.index), data: c.outputData });
 
 async function collect(lock: ccc.Script, type: ccc.Script | undefined) {
@@ -85,8 +91,10 @@ export async function readAccount(): Promise<Account | null> {
     lockHash: lock.hash(),
     ckb,
     tokens: tokenCells.map((cells) => cells.reduce((s, c) => s + amountOf(c.outputData), 0n)),
-    openRuns: runCells.filter((c) => c.outputData.startsWith("0x00")).map(refOf),
-    results: runCells.filter((c) => c.outputData.startsWith("0x01")).map(refOf),
+    // Anyone can lock a run cell to this wallet that names another player (whose
+    // reward it would earn): list only the ones that pay this wallet.
+    openRuns: runCells.filter((c) => c.outputData.startsWith("0x00") && namesPlayer(c, lock.hash())).map(refOf),
+    results: runCells.filter((c) => c.outputData.startsWith("0x01") && namesPlayer(c, lock.hash())).map(refOf),
   };
 }
 
@@ -175,7 +183,8 @@ export async function claim(result: CellRef, token: number, amount: bigint, prog
   const { script: lock } = await signer.getRecommendedAddressObj();
   for (let attempt = 0; ; attempt++) {
     // Mint cells are shared: if another claim took this one, read it again.
-    const mint = (await collect(mintLock(token), undefined))[0];
+    const mints = (await collect(mintLock(token), undefined)).filter(isPlain);
+    const mint = mints[Math.floor(Math.random() * mints.length)];
     if (!mint) throw new Error("mint cell not found");
     const tx = ccc.Transaction.from({
       inputs: [{ previousOutput: { txHash: result.txHash, index: result.index } }, { previousOutput: mint.outPoint }],
@@ -242,7 +251,7 @@ export async function requestGrant(onStep: (i: number, state: "active" | "done",
   const { script: lock } = await signer.getRecommendedAddressObj();
   const grant = BigInt(sponsor.grant);
   const poolLock = ccc.Script.from({ codeHash: sponsor.codeHash, hashType: "data2", args: sponsor.args });
-  const pools = (await collect(poolLock, undefined)).filter((c) => c.cellOutput.capacity >= grant * 2n);
+  const pools = (await collect(poolLock, undefined)).filter((c) => isPlain(c) && c.cellOutput.capacity >= grant * 2n);
   if (!pools.length) throw new Error("the sponsor pool is empty");
 
   // A preimage only this page knows; its hash goes into the claim cell.

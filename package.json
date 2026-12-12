@@ -23,5 +23,8 @@
   "dependencies": {
     "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#8f04db4a487d1ec8f625fe48608d4e62a503bad1",
     "@ckb-ccc/core": "^1.24.0"
+  },
+  "overrides": {
+    "ws": "^8.23.2"
   }
 }

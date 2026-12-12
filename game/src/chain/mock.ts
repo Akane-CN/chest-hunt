@@ -1,5 +1,5 @@
 // A simulated chain for working on the UI without a network or a wallet:
-// `npm run dev:mock`, or add `?mockchain` (or `?mockchain=rich`) to any page URL.
+// `npm run dev:mock`, or add `?mockchain` (or `?mockchain=rich`) to a dev-server URL.
 // The game logic is unchanged (the real WebAssembly engine plays the runs);
 // only the wallet, the transactions and the blocks are pretend, with short delays
 // so the progress panels can be seen. State lives in localStorage.

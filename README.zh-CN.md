@@ -85,6 +85,7 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | [scripts/chain/](scripts/chain/) | 测试网部署与端到端脚本 |
 | [docs/](docs/) | [规则](docs/RULES.zh-CN.md)、[产品需求](docs/PRD.zh-CN.md)、[开发日志](docs/devlog/) |
 | [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) | 完整部署说明，写给 AI Agent |
+| [SECURITY.zh-CN.md](SECURITY.zh-CN.md) | 信任模型、已知限制、依赖审计 |
 | `server/`、`web/`、[docs/archive/](docs/archive/chest-hunt.zh-CN.md) | 本仓库第一阶段《宝箱猎人》，用 Fiber 验证了 claim cell 机制 |
 
 **只调界面**只需要 Node：`cd game && npm ci && npm run dev`。`npm run dev:mock` 会模拟钱包和链，所有界面都能离线调（[详情](game/README.zh-CN.md#调试界面)）。

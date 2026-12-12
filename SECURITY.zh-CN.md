@@ -1,0 +1,70 @@
+[English](SECURITY.md) | **中文**
+
+# 安全
+
+余烬只运行在 CKB **测试网**上，其中的代币和 CKB 都没有价值。本页说明信任模型、脚本保证了什么、还有哪些没有防住，以及最近一次依赖审计。
+
+发现问题请开 issue。如果问题可能让人损失资金，请改用 GitHub 的私密安全通告。
+
+## 谁信任什么
+
+| 角色 | 需要信任 | 不需要信任 |
+| --- | --- | --- |
+| 玩家 | 自己的钱包；CKB 测试网；[contracts/deployments/testnet.json](contracts/deployments/testnet.json) 里的脚本 code hash | 网站、运营者、任何服务器。每一笔奖励都由脚本重放整局来检查 |
+| 运营者 | 部署私钥（只用来部署和给赞助池充值） | 玩家：伪造的结果在链上会被拒绝 |
+| 赞助方 | 赞助池只能通过 claim cell 付出，或退回赞助方 | 玩家、网页 |
+
+没有服务器持有私钥，网站也不附带任何私钥。网页通过玩家自己的钱包签名（CCC：JoyID、MetaMask、私钥等）。
+
+## 脚本保证了什么
+
+- **奖励必须来自真实的一局。** run cell 承诺了一份磁带；`embers-run` 重放这份磁带之后才会生成结果 cell。种子是提交 run cell 的那个区块的哈希加上该 cell 的 out point；结果必须与重放的输出逐字节一致。
+- **每个结果只领一次，只发给它的玩家。** `embers-mint` 只铸造被销毁的结果 cell 应付的数量，并且只发给结果里写明的 lock。领奖交易不能挪动或销毁已有的代币。
+- **带账本卡必须真的持有。** 开一局时，每张写进 run cell 的卡，都必须从玩家自己的 lock 花费至少一个该卡的代币。
+- **赞助池的 CKB 只会经由 claim cell 到达玩家，否则退回赞助方。** 一次发放恰好把 `grant` 放进一个 async-claim-lock cell，过期后只能退回赞助方。赞助池 cell 必须是交易的唯一输入，手续费上限是 0.01 CKB。
+
+## 已知限制
+
+| 项目 | 影响 | 状态 |
+| --- | --- | --- |
+| **开局时种子就已公开。** 开局交易一上链，玩家就知道种子：可以离线重放、预知抽牌，再挑选要完成的局，包括刷一个更好的委托档位。 | 奖励可以比正常游玩刷得更快，但不能伪造。 | 单人游戏的设计取舍，已写进 README 的「限制」。要修需要让随机性来自每一夜*之后*的区块（承诺—揭示）。 |
+| **赞助池没有每人限额。** 任何人都能发起领取，脚本可以一次次把池子领空。 | 测试网池子会被领干。资金偷不走：只会进 claim cell 或退回赞助方。 | 测试网上接受。上主网需要赞助方签名的凭证或真人证明。 |
+| **任何人都能把赞助池退回给赞助方。** 「退回」形态不需要签名。 | 池子被清空，钱全部回到赞助方。 | 接受（只是捣乱，没有损失）。 |
+| **mint cell 和赞助池 cell 是共享的。** 任何人都能把 mint cell 原样花回去，也能往 mint 或赞助池的 lock 下塞 cell。 | 持续捣乱会让领奖需要重试；垃圾 cell 会让写得粗糙的客户端出错。 | 客户端只取朴素 cell（无 type、无 data），在多个 mint cell 里随机挑选，并会重试。每种代币多部署几个 mint cell 可以分摊争用。 |
+| **锁在你名下、却写着别人的 run cell。** 任何人都能在你的 lock 下放一个 run cell，奖励写给别人。 | 你玩完这局，奖励归对方。 | 客户端只列出写明你自己 lock 的对局和结果。 |
+| **领取用的原像只存在网页里。** 如果在发放和领取之间关掉了页面，这笔赞助就领不到了。 | 7 天后退回赞助方。 | 接受。 |
+
+## 网站
+
+- 网页没有用数据拼接 `innerHTML`；启动失败时的错误以纯文本显示。
+- 模拟链（`?mockchain`）只在开发服务器或 `VITE_MOCK_CHAIN=1` 构建中生效，所以线上网站的链接无法显示假钱包。测试钩子（`VITE_TEST_HOOKS`）不在生产构建里。
+- 网站是 GitHub Pages 上的静态文件。GitHub Actions 都钉在提交哈希上。
+- 没有 Content-Security-Policy 响应头：GitHub Pages 无法设置，而且钱包连接器需要 `connect-src` 访问多个 RPC 和钱包域名。
+
+## 依赖审计（2026-12-12）
+
+| 依赖树 | 工具 | 包数 | 结果 |
+| --- | --- | --- | --- |
+| `engine/`（规则、WebAssembly） | `cargo audit` | 10 个 crate | 0 漏洞，0 警告 |
+| `contracts/embers-run`、`embers-mint`、`embers-sponsor`（链上） | `cargo audit` | 25 / 25 / 24 个 crate | 0 漏洞，0 警告 |
+| `contracts/tests`（仅测试，不发布） | `cargo audit` | 204 个 crate | 0 漏洞；ckb-testtool 依赖树里有 5 条警告（`paste` 不再维护；`faster-hex`、`lru`、`memmap2`、`rand 0.7` 存在 unsound） |
+| `game/`（网站） | `npm audit` | 416 个包 | 0 高危；23 个低危，同一个根源：`elliptic` 6.6.1 |
+| 仓库根目录（部署脚本） | `npm audit` | 141 个包 | 0 高危；5 个低危，同一根源 |
+
+**已修复。**
+- `ws` < 8.23.0（GHSA-37g9-w4hg-h9qr，高危，内存耗尽）经由 `ethers` ← `@ckb-ccc/core` 引入。两个 `package.json` 都用 override 把它升到 `^8.23.2`。
+- 在浏览器里 `ethers` 会用原生 WebSocket 替代 `ws`，所以网站原本就不受影响；现在脚本也干净了。
+
+**仍然存在。**
+- `elliptic` ≤ 6.6.1（GHSA-848j-6mx2-7j84，低危）经由 `@nervosnetwork/ckb-sdk-utils` ← `@joyid/ckb` ← CCC 引入，目前没有修复版本。
+- 游戏的签名路径不经过它：CCC 的私钥签名器用 `@noble/curves`，JoyID 则在 JoyID 自己的页面里用 passkey 签名。
+- `npm audit fix --force` 会把连接器*降级*到 1.x，所以没有执行。
+
+复查方法：
+
+```bash
+(cd game && npm audit); npm audit
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/tests; do cargo audit -f $l/Cargo.lock; done
+```
+
+**第三方二进制。** `contracts/tests/deps/` 里的 xUDT 和 async-claim-lock 二进制是从测试网取下来的，数据哈希与已部署的代码 cell 一致，见 [deps/README](contracts/tests/deps/README.md)。

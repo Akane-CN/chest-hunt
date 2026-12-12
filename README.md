@@ -85,6 +85,7 @@ Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). 
 | [scripts/chain/](scripts/chain/) | Deploy and end-to-end scripts for testnet |
 | [docs/](docs/) | [Rules](docs/RULES.md), [product requirements](docs/PRD.md), [devlog](docs/devlog/) |
 | [DEPLOY.md](DEPLOY.md) | Full deployment, written for an AI agent |
+| [SECURITY.md](SECURITY.md) | Trust model, known limits, dependency audit |
 | `server/`, `web/`, [docs/archive/](docs/archive/chest-hunt.md) | *Chest Hunt*, this repository's first stage, which proved the claim-cell mechanism with Fiber |
 
 **Work on the UI** with Node only: `cd game && npm ci && npm run dev`. `npm run dev:mock` simulates the wallet and the chain, so every screen works offline ([details](game/README.md#working-on-the-ui)).

@@ -1,0 +1,70 @@
+**English** | [中文](SECURITY.zh-CN.md)
+
+# Security
+
+Embers runs on the CKB **testnet** only. Its tokens and CKB have no value. This page covers the trust model, what the scripts guarantee, what they leave open, and the latest dependency audit.
+
+To report a problem, open an issue. If the problem could cost someone funds, use a private security advisory on GitHub instead.
+
+## Who trusts what
+
+| Party | Trusts | Does not need to trust |
+| --- | --- | --- |
+| Player | Their own wallet; the CKB testnet; the script code hashes in [contracts/deployments/testnet.json](contracts/deployments/testnet.json) | The website, the operator, any server. Every reward is checked by a script that replays the run |
+| Operator | The deploy key (only used to deploy and to fund the sponsor pool) | Players. A forged result is refused on chain |
+| Sponsor | That the pool only pays through claim cells or back to the sponsor | Players, the page |
+
+No server holds a key, and no key ships with the site. The page signs through the player's wallet (CCC: JoyID, MetaMask, a private key, …).
+
+## What the scripts guarantee
+
+- **A reward needs a real run.** `embers-run` creates a result cell only after it replays the tape that a run cell committed to. The seed is the hash of the block that committed the run cell and of that cell's out point. The result must be byte-for-byte what the replay gives.
+- **Each result is paid once, to its player.** `embers-mint` mints only what the burned result cells owe, and only to the lock named in each result. A claim transaction cannot move or burn tokens that already exist.
+- **A Ledger card must be held to be brought.** Opening a run that names a card must spend at least one of that card's tokens from the player's own lock.
+- **Pool CKB reaches a player only through a claim cell, or goes back to the sponsor.** A grant pays exactly `grant` into an async-claim-lock cell, which refunds to the sponsor once it expires. The pool cell must be the transaction's only input, and the fee is capped at 0.01 CKB.
+
+## Known limits
+
+| Item | Impact | Status |
+| --- | --- | --- |
+| **The seed is known when the run opens.** Once the open transaction is committed, the player knows the seed. They can replay it offline, look ahead at draws, and choose which runs to finish. That includes rolling for a better commission tier. | Rewards can be farmed faster than by honest play. They cannot be forged. | By design for a solo game; listed under Limits in the README. A fix would take its randomness from a block *after* each night (commit and reveal). |
+| **The sponsor pool has no per-person limit.** Anyone can start a grant, so a script can empty the pool one grant at a time. | The testnet pool runs dry. Funds cannot be stolen: they go to a claim cell or back to the sponsor. | Accepted for testnet. Mainnet would need a voucher signed by the sponsor, or proof of personhood. |
+| **Anyone can return a pool to the sponsor.** The "return" shape needs no signature. | The pool is emptied; the sponsor gets everything back. | Accepted (griefing, no loss). |
+| **Mint and pool cells are shared.** Anyone can spend a mint cell back to itself, or add cells under the mint or pool lock. | A busy attacker can make claims retry. Junk cells could break a naive client. | The client takes only plain cells (no type, no data), picks among mint cells at random, and retries. More mint cells per token would spread the load. |
+| **Cells locked to you that name another player.** Anyone can create a run cell under your lock whose reward names someone else. | You would play a run that pays them. | The client lists only runs and results that name your own lock. |
+| **The grant preimage lives in the page.** If the tab closes between grant and claim, the grant cannot be claimed. | The grant refunds to the sponsor after 7 days. | Accepted. |
+
+## Website
+
+- The page has no `innerHTML` built from data; the start-up error is shown as text.
+- The simulated chain (`?mockchain`) is only honoured by the dev server or a `VITE_MOCK_CHAIN=1` build. A link to the live site cannot show a fake wallet. The test hook (`VITE_TEST_HOOKS`) is not in the production build.
+- The site is static, served from GitHub Pages. GitHub Actions are pinned to commit hashes.
+- No Content-Security-Policy header: GitHub Pages cannot set one. The wallet connector needs `connect-src` to several RPC and wallet hosts.
+
+## Dependency audit (2026-12-12)
+
+| Tree | Tool | Packages | Result |
+| --- | --- | --- | --- |
+| `engine/` (rules, WebAssembly) | `cargo audit` | 10 crates | 0 vulnerabilities, 0 warnings |
+| `contracts/embers-run`, `embers-mint`, `embers-sponsor` (on chain) | `cargo audit` | 25 / 25 / 24 crates | 0 vulnerabilities, 0 warnings |
+| `contracts/tests` (test only, never shipped) | `cargo audit` | 204 crates | 0 vulnerabilities; 5 warnings in ckb-testtool's tree (`paste` unmaintained; `faster-hex`, `lru`, `memmap2`, `rand 0.7` unsound) |
+| `game/` (the website) | `npm audit` | 416 packages | 0 high; 23 low, all one root: `elliptic` 6.6.1 |
+| repository root (deploy scripts) | `npm audit` | 141 packages | 0 high; 5 low, same root |
+
+**What was fixed.**
+- `ws` < 8.23.0 (GHSA-37g9-w4hg-h9qr, high, memory exhaustion) came in through `ethers` ← `@ckb-ccc/core`. Both `package.json` files now override it to `^8.23.2`.
+- In the browser, `ethers` swaps `ws` for the native WebSocket, so the site was not exposed. The scripts are now clean too.
+
+**What remains.**
+- `elliptic` ≤ 6.6.1 (GHSA-848j-6mx2-7j84, low) comes in through `@nervosnetwork/ckb-sdk-utils` ← `@joyid/ckb` ← CCC, and no patched release exists.
+- The game's signing does not use it: CCC's private-key signer uses `@noble/curves`, and JoyID signs on JoyID's page with a passkey.
+- `npm audit fix --force` would *downgrade* the connector to 1.x, so it is not applied.
+
+To repeat the audit:
+
+```bash
+(cd game && npm audit); npm audit
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/tests; do cargo audit -f $l/Cargo.lock; done
+```
+
+**Third-party binaries.** `contracts/tests/deps/` holds the xUDT and async-claim-lock binaries, fetched from testnet. Their data hashes match the deployed code cells; see [deps/README](contracts/tests/deps/README.md).

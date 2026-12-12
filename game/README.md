@@ -19,7 +19,7 @@ The page reloads as you edit. Practice mode plays fully offline.
 | --- | --- |
 | `npm run dev` | The game; practice offline, and on chain when the testnet is reachable |
 | `npm run dev:mock` | The same with a **simulated chain**: a mock wallet, mock transactions and blocks with short delays, so the wallet, progress and reward screens work with no network and no wallet. A "MOCK CHAIN" tag shows it; ↺ resets it |
-| `?mockchain` in any URL | The simulated chain on any build, even the live site. `?mockchain=rich` starts with every card and 5,000 CKB |
+| `?mockchain` on the dev server | The simulated chain without restarting, e.g. `localhost:5173/?mockchain`. `?mockchain=rich` starts with every card and 5,000 CKB. Builds ignore it, so a link to the live site can never show a fake wallet |
 | `npm test` | Whole runs through the WebAssembly interface; every tape must verify |
 | `npm run build` | The static site in `dist/` |
 
