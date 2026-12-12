@@ -6,6 +6,8 @@ English | [中文](README.zh-CN.md)
 
 **Play:** https://akane-cn.github.io/embers/ (CKB testnet; a wallet with no CKB can start with a sponsored grant)
 
+**Or load it from the chain:** https://akane-cn.github.io/embers/ckbfs/ reads the whole site from one CKBFS file on testnet ([how](docs/CKBFS.md))
+
 **Deploy your own copy with an agent:** paste this line to your coding agent:
 
 ```text
@@ -22,7 +24,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **Cards are tokens nobody can print.** Each Ledger card and the Ash shards are xUDT tokens. Their only minter is `embers-mint`, a lock that anyone may use without a signature, but only to mint exactly what the result cells burned in the same transaction earn, to the players they belong to. A run can bring only the cards the player's wallet holds.
 - **Duels with staked cards.** `embers-duel` lets two players stake Ledger cards on the same seed. Each commits a hash of their tape, then reveals it; the script replays both, and the winner takes both stakes. Nobody can copy a tape they have not seen, and nobody can change the seed.
 - **Newcomers need no CKB.** `embers-sponsor` lets any page turn a sponsor's pool cell into a claim cell paying 1,000 testnet CKB to a new player. The claim cell is fiber-claim-cell's async-claim-lock: it pays only the player, refunds only the sponsor after expiry, and takes its fee from itself. No signature is needed, and nothing is lost if nobody claims.
-- **No server.** The site is static: it talks to the public testnet RPC and to the player's wallet through the CCC connector (JoyID, MetaMask, UniSat, OKX and others).
+- **No server.** The site is static: it talks to the public testnet RPC and to the player's wallet through the CCC connector (JoyID, MetaMask, UniSat, OKX and others). A copy of the whole site is also stored on testnet as one CKBFS file, which a 14 KB loader page reads, checks and runs ([docs/CKBFS.md](docs/CKBFS.md)).
 
 ## Try it in three minutes
 
@@ -65,6 +67,7 @@ Cell deps, token type hashes and the sponsor pool are in [contracts/deployments/
 | A run cleared, its L1 card minted; the next run brought that L1 | [open](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [close](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [claim](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [open with L1](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
 | A wallet with 0 CKB: grant, then a run with its reward | [grant](https://testnet.explorer.nervos.org/transaction/0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778) · [claim the grant](https://testnet.explorer.nervos.org/transaction/0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f) · [reward](https://testnet.explorer.nervos.org/transaction/0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9) |
 | A duel: A stakes an L2, B stakes 2 shards, both play the same seed; the script replays both reveals; the winner takes both | [offer](https://testnet.explorer.nervos.org/transaction/0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de) · [accept](https://testnet.explorer.nervos.org/transaction/0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92) · [reveal A](https://testnet.explorer.nervos.org/transaction/0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c) · [reveal B](https://testnet.explorer.nervos.org/transaction/0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f) · [resolve](https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d) · [all the ways a duel ends](reports/chain-duel-paths.json) · [another duel B won](https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14) |
+| The whole site (141 files, 2.33 MB gzipped) as one CKBFS file, read back byte for byte | [publish](https://testnet.explorer.nervos.org/transaction/0x55dd042e2e72e4b2903ca63f39c322ecd30b4b0f77d7b88f450be73113f4dc7c) · 10 appends · [last append](https://testnet.explorer.nervos.org/transaction/0x32b59b44f5794cdf69f6e5f4a175df8dc01fb3c44297801b51dd2ef11652cb23) · [record](reports/ckbfs-mirror.json) |
 | The JoyID lock accepting the game's layout (signature in witness 0, tape in witness 1) | [close](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
 The node refused, as it should: a forged result (script error 14), an over-mint (35), a run bringing a card not held (16), a commit in the other player's name (63), a copied tape (71), and a duel resolution paying the loser (73). Records: [reports/](reports/).
@@ -76,7 +79,7 @@ The node refused, as it should: a forged result (script error 14), an over-mint 
 | Rules engine (`engine/`) | 19 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking |
 | Scripts in CKB-VM (`contracts/tests`) | 27 | Every accepted and refused shape of open, close, claim, grant and duel, with the real xUDT and claim-lock binaries |
 | Game (`game/`) | 10 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking |
-| Browser, on testnet | 4 scripts | Two players' runs; a 0-CKB newcomer; a duel between two wallets; the JoyID popup up to its gate |
+| Browser, on testnet | 5 scripts | Two players' runs; a 0-CKB newcomer; a duel between two wallets; the JoyID popup up to its gate; the site loaded from CKBFS |
 
 Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). A competent bot clears about 52% of runs with no Ledger cards and about 78% with three; see [RULES §15](docs/RULES.md).
 
@@ -89,6 +92,7 @@ Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). 
 | [contracts/](contracts/README.md) | `embers-run`, `embers-mint`, `embers-sponsor` and their CKB-VM tests |
 | [art/](art/README.md) | 162 sprites, drawn from code in the setting's 12-colour palette |
 | [scripts/chain/](scripts/chain/) | Deploy and end-to-end scripts for testnet |
+| [scripts/ckbfs/](scripts/ckbfs/) | Pack, publish and verify the site as a CKBFS file ([docs/CKBFS.md](docs/CKBFS.md)) |
 | [docs/](docs/) | [Rules](docs/RULES.md), [product requirements](docs/PRD.md), [devlog](docs/devlog/) |
 | [DEPLOY.md](DEPLOY.md) | Full deployment, written for an AI agent |
 | [SECURITY.md](SECURITY.md) | Trust model, known limits, dependency audit |

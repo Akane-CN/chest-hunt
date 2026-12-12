@@ -196,6 +196,14 @@ JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx script
 - 标题页显示 “Connect wallet (testnet)”；
 - 在黑色账本里，CKB 不足的钱包会出现**领取新手赞助**。
 
+**可选：把网站也放上链。** 这会把构建结果存成一个 CKBFS 文件，并通过 `ckbfs/` 下的加载页提供。约需 200 CKB，每一步的说明见 [docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)：
+
+```bash
+(cd scripts/ckbfs && npm ci && npx tsx pack.mts && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish.mts && npx tsx verify.mts)
+```
+
+`publish.mts` 会写入 `game/public/ckbfs/mirror.json`，提交它，Pages 工作流就会发布加载页。即使没有它，给加载页加上 `?id=<type id>` 也能加载你那份文件。
+
 ## 6. 浏览器测试（可选）
 
 测试构建会加入一个钩子，用私钥文件代替钱包签名：
@@ -230,6 +238,12 @@ npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
 
 ```bash
 (cd game && DUEL_URL=http://localhost:4174/ KEY_A=$TESTNET_KEY_FILE KEY_B=~/.embers/testnet-b.key node tests/e2e/duel-ui.cjs)
+```
+
+从 CKBFS 加载网站（先在 `game/` 里执行 `npm run build` 和 `npx vite preview --port 4180`）：
+
+```bash
+(cd game && MIRROR_URL=http://localhost:4180/ckbfs/ node tests/e2e/ckbfs-mirror.cjs)
 ```
 
 JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。`tests/e2e/joyid-canary.cjs` 检查到这道门为止的所有环节。

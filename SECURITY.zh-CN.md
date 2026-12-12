@@ -44,6 +44,7 @@
 - 模拟链（`?mockchain`）只在开发服务器或 `VITE_MOCK_CHAIN=1` 构建中生效，所以线上网站的链接无法显示假钱包。测试钩子（`VITE_TEST_HOOKS`）不在生产构建里。
 - 网站是 GitHub Pages 上的静态文件。GitHub Actions 都钉在提交哈希上。
 - 没有 Content-Security-Policy 响应头：GitHub Pages 无法设置，而且钱包连接器需要 `connect-src` 访问多个 RPC 和钱包域名。
+- **CKBFS 镜像**（`ckbfs/`）的字节取自 CKB，但它依赖所询问的 RPC 节点。Adler-32 能发现损坏，挡不住伪造。它比对的 SHA-256 写在 `mirror.json` 里，和加载页一起由 Pages 提供。可以用 `?rpc=` 换成自己的节点，或者自己提供这五个加载页文件。它的 service worker 只应答 `ckbfs/app/` 下的请求。镜像和网站同源，所以看到的是同一份本地存档。详见 [docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md#信任什么)。
 
 ## 依赖审计（2026-12-12）
 
@@ -54,9 +55,10 @@
 | `contracts/tests`（仅测试，不发布） | `cargo audit` | 204 个 crate | 0 漏洞；ckb-testtool 依赖树里有 5 条警告（`paste` 不再维护；`faster-hex`、`lru`、`memmap2`、`rand 0.7` 存在 unsound） |
 | `game/`（网站） | `npm audit` | 416 个包 | 0 高危；23 个低危，同一个根源：`elliptic` 6.6.1 |
 | 仓库根目录（部署脚本） | `npm audit` | 141 个包 | 0 高危；5 个低危，同一根源 |
+| `scripts/ckbfs/`（发布镜像用，不随网站发布） | `npm audit` | 173 个包 | 0 高危；7 个低危，同一根源（`elliptic`，这里还经由 `secp256k1` ← `bitcoinjs-message` ← `@ckbfs/api` 固定使用的 `@ckb-ccc/core` 0.1.2 引入） |
 
 **已修复。**
-- `ws` < 8.23.0（GHSA-37g9-w4hg-h9qr，高危，内存耗尽）经由 `ethers` ← `@ckb-ccc/core` 引入。两个 `package.json` 都用 override 把它升到 `^8.23.2`。
+- `ws` < 8.23.0（GHSA-37g9-w4hg-h9qr，高危，内存耗尽）经由 `ethers` ← `@ckb-ccc/core` 引入。各个 `package.json`（根目录、`game/`、`scripts/ckbfs/`）都用 override 把它升到 `^8.23.2`。
 - 在浏览器里 `ethers` 会用原生 WebSocket 替代 `ws`，所以网站原本就不受影响；现在脚本也干净了。
 
 **仍然存在。**
@@ -67,7 +69,7 @@
 复查方法：
 
 ```bash
-(cd game && npm audit); npm audit
+(cd game && npm audit); npm audit; (cd scripts/ckbfs && npm audit)
 for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 

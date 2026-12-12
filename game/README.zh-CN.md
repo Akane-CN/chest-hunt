@@ -82,4 +82,5 @@ JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的
 | `src/pixi/board.ts` | 讨债牌桌及其事件动画 |
 | `src/ui/` | React 界面与浮层；`Auction.tsx` 是午夜拍卖 |
 | `src/content.ts`、`src/i18n.ts` | 双语名称与文字 |
+| `public/ckbfs/` | 链上副本的加载页：从 CKBFS 文件读出网站，用 service worker 提供（[docs/CKBFS.zh-CN.md](../docs/CKBFS.zh-CN.md)） |
 | `public/fonts/fusion-pixel-12/` | [缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px，SIL Open Font License 1.1（`OFL.txt`） |

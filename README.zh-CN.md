@@ -6,6 +6,8 @@
 
 **试玩：** https://akane-cn.github.io/embers/ （CKB 测试网；没有 CKB 的钱包可以先领新手赞助）
 
+**或者从链上加载：** https://akane-cn.github.io/embers/ckbfs/ 从测试网上的一个 CKBFS 文件读出整个网站（[原理](docs/CKBFS.zh-CN.md)）
+
 **让 Agent 部署一套自己的：** 把这一行粘贴给你的编程 Agent：
 
 ```text
@@ -22,7 +24,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **卡牌是谁都印不出来的代币。** 每种账本卡和灰烬碎片都是 xUDT 代币，唯一的铸币方是 `embers-mint`。这是一个 lock，任何人不用签名就能动用它，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量，并且只能发给对应的玩家。开局时也只能带钱包里真正持有的卡。
 - **押卡对决。** 用 `embers-duel`，两位玩家可以在同一个种子上押账本卡。双方先提交磁带的哈希，再揭示；脚本重放两盘磁带，赢家拿走双方押注。没看到的磁带抄不了，种子也改不了。
 - **新玩家不需要 CKB。** 任何页面都能用 `embers-sponsor` 把赞助方的一个池子 Cell 变成一个 claim cell，付给新玩家 1,000 测试网 CKB。这个 claim cell 是 fiber-claim-cell 的 async-claim-lock：只能付给玩家，过期后只能退回赞助方，手续费从自身扣。全程不需要签名，没人领也不会丢。
-- **没有服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。
+- **没有服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。整个网站另有一份作为一个 CKBFS 文件存在测试网上，由一个 14 KB 的加载页读出、校验并运行（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)）。
 
 ## 三分钟上手
 
@@ -65,6 +67,7 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | 一局通关，铸出它的 L1 卡；下一局带着这张 L1 开局 | [开局](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [结束](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [领奖](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [带 L1 开局](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
 | 0 CKB 的钱包：领赞助，再打一局拿奖励 | [赞助](https://testnet.explorer.nervos.org/transaction/0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778) · [领进钱包](https://testnet.explorer.nervos.org/transaction/0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f) · [奖励](https://testnet.explorer.nervos.org/transaction/0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9) |
 | 一场对决：A 押一张 L2，B 押 2 枚碎片，打同一个种子；脚本重放双方揭示的磁带，赢家拿走两份押注 | [发起](https://testnet.explorer.nervos.org/transaction/0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de) · [接受](https://testnet.explorer.nervos.org/transaction/0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92) · [A 揭示](https://testnet.explorer.nervos.org/transaction/0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c) · [B 揭示](https://testnet.explorer.nervos.org/transaction/0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f) · [结算](https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d) · [对决的各种结局](reports/chain-duel-paths.json) · [另一场 B 赢的](https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14) |
+| 整个网站（141 个文件，gzip 后 2.33 MB）作为一个 CKBFS 文件上链，逐字节读回一致 | [发布](https://testnet.explorer.nervos.org/transaction/0x55dd042e2e72e4b2903ca63f39c322ecd30b4b0f77d7b88f450be73113f4dc7c) · 10 笔追加 · [最后一笔追加](https://testnet.explorer.nervos.org/transaction/0x32b59b44f5794cdf69f6e5f4a175df8dc01fb3c44297801b51dd2ef11652cb23) · [记录](reports/ckbfs-mirror.json) |
 | JoyID lock 接受游戏的交易结构（签名在 witness 0，磁带在 witness 1） | [结束](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
 节点也按预期拒绝了：伪造的结果（脚本错误码 14）、超额铸币（35）、带着不持有的卡开局（16）、冒名替对方承诺（63）、抄袭的磁带（71）、把押注付给输家的结算（73）。记录见 [reports/](reports/)。
@@ -76,7 +79,7 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | 规则引擎（`engine/`） | 19 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率、对决布局与胜负 |
 | CKB-VM 中的脚本（`contracts/tests`） | 27 | 开局、结束、领奖、赞助、对决各种被接受和被拒绝的情形，使用真实的 xUDT 和 claim lock 二进制 |
 | 游戏（`game/`） | 10 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负 |
-| 浏览器，测试网 | 4 个脚本 | 两位玩家的对局；一位 0 CKB 的新玩家；两个钱包之间的对决；JoyID 弹窗测到被拦截为止 |
+| 浏览器，测试网 | 5 个脚本 | 两位玩家的对局；一位 0 CKB 的新玩家；两个钱包之间的对决；JoyID 弹窗测到被拦截为止；从 CKBFS 加载网站 |
 
 数值平衡靠成千上万局模拟调出（`engine/crates/embers-sim`）：能力合格的机器人不带账本卡约 52% 通关，带三张约 78%，见 [RULES §15](docs/RULES.zh-CN.md)。
 
@@ -89,6 +92,7 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | [contracts/](contracts/README.zh-CN.md) | `embers-run`、`embers-mint`、`embers-sponsor` 及其 CKB-VM 测试 |
 | [art/](art/README.zh-CN.md) | 162 个精灵图，按世界观的 12 色调色板用代码绘制 |
 | [scripts/chain/](scripts/chain/) | 测试网部署与端到端脚本 |
+| [scripts/ckbfs/](scripts/ckbfs/) | 把网站打包、发布为 CKBFS 文件并校验（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)） |
 | [docs/](docs/) | [规则](docs/RULES.zh-CN.md)、[产品需求](docs/PRD.zh-CN.md)、[开发日志](docs/devlog/) |
 | [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) | 完整部署说明，写给 AI Agent |
 | [SECURITY.zh-CN.md](SECURITY.zh-CN.md) | 信任模型、已知限制、依赖审计 |

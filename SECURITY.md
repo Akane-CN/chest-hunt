@@ -44,6 +44,7 @@ No server holds a key, and no key ships with the site. The page signs through th
 - The simulated chain (`?mockchain`) is only honoured by the dev server or a `VITE_MOCK_CHAIN=1` build. A link to the live site cannot show a fake wallet. The test hook (`VITE_TEST_HOOKS`) is not in the production build.
 - The site is static, served from GitHub Pages. GitHub Actions are pinned to commit hashes.
 - No Content-Security-Policy header: GitHub Pages cannot set one. The wallet connector needs `connect-src` to several RPC and wallet hosts.
+- **The CKBFS mirror** (`ckbfs/`) takes its bytes from CKB, but it relies on the RPC node it asks. Adler-32 catches corruption, not forgery. The SHA-256 it checks against is in `mirror.json`, served from Pages next to the loader. Pass `?rpc=` to use your own node, or serve the five loader files yourself. Its service worker answers only requests under `ckbfs/app/`. The mirror shares the site's origin, so it sees the same local saves. Details: [docs/CKBFS.md](docs/CKBFS.md#what-you-are-trusting).
 
 ## Dependency audit (2026-12-12)
 
@@ -54,9 +55,10 @@ No server holds a key, and no key ships with the site. The page signs through th
 | `contracts/tests` (test only, never shipped) | `cargo audit` | 204 crates | 0 vulnerabilities; 5 warnings in ckb-testtool's tree (`paste` unmaintained; `faster-hex`, `lru`, `memmap2`, `rand 0.7` unsound) |
 | `game/` (the website) | `npm audit` | 416 packages | 0 high; 23 low, all one root: `elliptic` 6.6.1 |
 | repository root (deploy scripts) | `npm audit` | 141 packages | 0 high; 5 low, same root |
+| `scripts/ckbfs/` (publishing the mirror; not shipped) | `npm audit` | 173 packages | 0 high; 7 low, same root (`elliptic`, here also through `secp256k1` ← `bitcoinjs-message` ← `@ckb-ccc/core` 0.1.2, which `@ckbfs/api` pins) |
 
 **What was fixed.**
-- `ws` < 8.23.0 (GHSA-37g9-w4hg-h9qr, high, memory exhaustion) came in through `ethers` ← `@ckb-ccc/core`. Both `package.json` files now override it to `^8.23.2`.
+- `ws` < 8.23.0 (GHSA-37g9-w4hg-h9qr, high, memory exhaustion) came in through `ethers` ← `@ckb-ccc/core`. The `package.json` files (root, `game/`, `scripts/ckbfs/`) now override it to `^8.23.2`.
 - In the browser, `ethers` swaps `ws` for the native WebSocket, so the site was not exposed. The scripts are now clean too.
 
 **What remains.**
@@ -67,7 +69,7 @@ No server holds a key, and no key ships with the site. The page signs through th
 To repeat the audit:
 
 ```bash
-(cd game && npm audit); npm audit
+(cd game && npm audit); npm audit; (cd scripts/ckbfs && npm audit)
 for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 

@@ -196,6 +196,14 @@ The workflow clones with plain `git`, because `actions/checkout` cannot fetch a 
 - The title page shows "Connect wallet (testnet)".
 - In the Black Ledger, a wallet with too little CKB is offered the **starter grant**.
 
+**Optional: put the site on chain too.** This stores the build as one CKBFS file and serves it through the loader at `ckbfs/`. It needs about 200 CKB, and every step is described in [docs/CKBFS.md](docs/CKBFS.md):
+
+```bash
+(cd scripts/ckbfs && npm ci && npx tsx pack.mts && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish.mts && npx tsx verify.mts)
+```
+
+`publish.mts` writes `game/public/ckbfs/mirror.json`. Commit it and the Pages workflow publishes the loader. Without it, the loader still serves your copy's file when given `?id=<type id>`.
+
 ## 6. Browser tests (optional)
 
 The test build adds a hook that signs with a key file instead of a wallet:
@@ -230,6 +238,12 @@ A duel, one page per wallet: offer, accept, both play, commit, reveal, settle (t
 
 ```bash
 (cd game && DUEL_URL=http://localhost:4174/ KEY_A=$TESTNET_KEY_FILE KEY_B=~/.embers/testnet-b.key node tests/e2e/duel-ui.cjs)
+```
+
+The site loaded from CKBFS, after `npm run build` and `npx vite preview --port 4180` in `game/`:
+
+```bash
+(cd game && MIRROR_URL=http://localhost:4180/ckbfs/ node tests/e2e/ckbfs-mirror.cjs)
 ```
 
 The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that gate.

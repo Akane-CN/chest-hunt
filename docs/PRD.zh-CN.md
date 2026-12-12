@@ -72,6 +72,7 @@
 | 押卡对决 | `embers-duel`：带承诺—揭示的同种子押卡对决，双方磁带都在链上重放；对决页面 | `contracts/embers-duel`、`game/src/ui/DuelScreen.tsx` |
 | 钱包游玩 | 开局、记录结果、领奖、领赞助、从链上继续；带浏览器链接的进度面板 | `game/src/chain/` |
 | 不依赖服务调 UI | 引擎构建产物已提交；模拟链（`npm run dev:mock`，或开发服务器上的 `?mockchain`） | `game/` |
+| 网站上链 | 整个网站作为一个 CKBFS 文件存在测试网上，由一个 14 KB、带 service worker 的加载页读出并校验 | `game/public/ckbfs/`、`scripts/ckbfs/`、`docs/CKBFS.zh-CN.md` |
 | 部署 | GitHub Pages 工作流；写给 Agent 的部署说明 | `.github/workflows/pages.yml`、`DEPLOY.md` |
 | 证据 | 每个流程的测试网交易；记录；开发日志 | `reports/`、`docs/devlog/` |
 

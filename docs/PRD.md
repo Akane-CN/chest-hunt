@@ -72,6 +72,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Duels | `embers-duel`: staked same-seed duels with commit and reveal; both tapes replayed on chain; the Duels screen | `contracts/embers-duel`, `game/src/ui/DuelScreen.tsx` |
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
 | UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
+| Site on chain | The whole site as one CKBFS file on testnet, read and checked by a 14 KB loader with a service worker | `game/public/ckbfs/`, `scripts/ckbfs/`, `docs/CKBFS.md` |
 | Deployment | GitHub Pages workflow; agent-oriented instructions | `.github/workflows/pages.yml`, `DEPLOY.md` |
 | Evidence | Testnet transactions for every flow; reports; devlog | `reports/`, `docs/devlog/` |
 

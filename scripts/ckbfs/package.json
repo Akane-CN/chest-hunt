@@ -1,0 +1,20 @@
+{
+  "name": "embers-ckbfs",
+  "private": true,
+  "type": "module",
+  "description": "Publishes the built Embers site to CKBFS on CKB testnet.",
+  "scripts": {
+    "pack": "tsx pack.mts",
+    "publish-site": "tsx publish.mts",
+    "verify": "tsx verify.mts"
+  },
+  "dependencies": {
+    "@ckbfs/api": "2.0.19"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  },
+  "overrides": {
+    "ws": "^8.23.2"
+  }
+}
