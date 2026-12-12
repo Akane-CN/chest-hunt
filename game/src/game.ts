@@ -283,7 +283,12 @@ async function withOp<T>(title: string, run: (progress: chain.Progress) => Promi
     return out;
   } catch (e) {
     const cur = st().op!;
-    const msg = String((e as Error)?.message ?? e).slice(0, 400);
+    const msg =
+      e instanceof chain.BlockChanged
+        ? L() === "zh"
+          ? "开局所在的区块被测试网重组替换了，这一局的种子随之改变，旧的磁带无法验证。run cell 还在你的钱包里：在账本里点「继续」，会用新的种子重新开始这一局。"
+          : "The testnet replaced the block that opened this run, so its seed changed and this tape cannot be verified. The run cell is still in your wallet: press Play in the Ledger to start it again on the new seed."
+        : String((e as Error)?.message ?? e).slice(0, 400);
     st().set({ op: { ...cur, steps: cur.steps.map((s) => (s.state === "active" ? { ...s, state: "error" } : s)), error: msg } });
     console.error(e);
     return null;
@@ -306,9 +311,10 @@ export async function newChainRun(loadout: number[]) {
  */
 export async function playOpenRun(cell: chain.CellRef) {
   const saved = await db.get<SavedRun>("current");
-  if (saved?.chain?.openTx === cell.txHash) return continueRun();
   try {
     const blockHash = await chain.blockOf(cell.txHash);
+    // The saved run is only good if its block is still the one that holds the run cell.
+    if (saved?.chain?.openTx === cell.txHash && saved.chain.blockHash === blockHash) return continueRun();
     const chainRun: ChainRun = { openTx: cell.txHash, blockHash, runData: cell.data };
     newRun(chain.loadoutOf(cell.data), { blockHash: fromHex(blockHash), outPoint: chain.outPointBytes(cell.txHash, cell.index), chain: chainRun });
   } catch (e) {

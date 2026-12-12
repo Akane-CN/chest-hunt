@@ -118,6 +118,35 @@ async function submit(tx: ccc.Transaction, progress: Progress) {
   return { hash, blockHash: res.blockHash };
 }
 
+/** Blocks on top of a run's block before its hash is used as a seed: testnet reorganises shallow blocks. */
+export const SEED_CONFIRMATIONS = 3n;
+
+/**
+ * The block that committed a transaction, once it is `SEED_CONFIRMATIONS` deep.
+ * A shallow block can be replaced by a reorganisation, and the transaction then
+ * lands in another block: a run played on the old block's hash cannot be closed.
+ */
+export async function settledBlockOf(txHash: string) {
+  for (;;) {
+    const res = await client.getTransaction(txHash);
+    if (!res?.blockHash || res.blockNumber === undefined) throw new Error("transaction not committed");
+    const tip = await client.getTipHeader();
+    if (tip.number >= res.blockNumber + SEED_CONFIRMATIONS) {
+      const again = await client.getTransaction(txHash);
+      if (again?.blockHash === res.blockHash) return res.blockHash;
+      continue;
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+
+/** Thrown when a run's block was replaced after the run started: its seed changed. */
+export class BlockChanged extends Error {
+  constructor(public blockHash: string) {
+    super("block changed");
+  }
+}
+
 /**
  * Puts one plain cell of the player first, so the wallet writes its signature in
  * witness 0 and the run or result cell's own witness (the tape) is left alone.
@@ -151,7 +180,8 @@ export async function openRun(loadout: number[], progress: Progress) {
     tx.addOutput({ lock, type: tokenType(card) }, cell.outputData);
   }
   await tx.completeInputsByCapacity(signer);
-  const { hash, blockHash } = await submit(tx, progress);
+  const { hash } = await submit(tx, progress);
+  const blockHash = await settledBlockOf(hash);
   return { openTx: hash, blockHash, runData: ccc.hexFrom(data) };
 }
 
@@ -160,6 +190,8 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
   if (MOCK) return mock.closeRun(openTx, resultData, progress);
   if (!signer) throw new Error("no wallet");
   progress("build");
+  const now = (await client.getTransaction(openTx))?.blockHash;
+  if (now && now !== blockHash) throw new BlockChanged(now);
   const { script: lock } = await signer.getRecommendedAddressObj();
   const tx = ccc.Transaction.from({
     inputs: [{ previousOutput: { txHash: openTx, index: 0 } }],
@@ -208,9 +240,7 @@ export async function claim(result: CellRef, token: number, amount: bigint, prog
 /** The block that committed a transaction (the seed source of a run opened by it). */
 export async function blockOf(txHash: string) {
   if (MOCK) return mock.blockOf(txHash);
-  const res = await client.getTransaction(txHash);
-  if (!res?.blockHash) throw new Error("transaction not committed");
-  return res.blockHash;
+  return settledBlockOf(txHash);
 }
 
 /** The Ledger cards a run cell names. */

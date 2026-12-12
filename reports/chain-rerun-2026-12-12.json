@@ -1,0 +1,303 @@
+{
+ "date": "2026-12-12",
+ "about": "Re-run after the security pass and the reorg fix: browser (test key) two rounds, round 1 resumes a run whose open block was reorganised away; newcomer with a fresh key from 0 CKB",
+ "network": "testnet",
+ "player": [
+  {
+   "t": "03:54:58",
+   "event": "wallet",
+   "data": {
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqvnhghma2hdtmxxruqg6tg99a3qy0vs9asmjax2n",
+    "ckb": "1232168940343",
+    "tokens": [
+     "1",
+     "2",
+     "0",
+     "0",
+     "0",
+     "0",
+     "4"
+    ],
+    "results": 0,
+    "openRuns": 1
+   }
+  },
+  {
+   "t": "03:55:44",
+   "event": "result",
+   "data": {
+    "status": "cleared",
+    "fights": 9,
+    "debt": 9,
+    "payout": {
+     "kind": "shards",
+     "n": 3
+    },
+    "chain": {
+     "openTx": "0xbf811bbd7dcc1cb452eba3b72378f9d6934d5eb62469119c11aaec2f5e9ac2c8",
+     "payout": {
+      "token": 6,
+      "amount": "3"
+     }
+    }
+   }
+  },
+  {
+   "t": "03:56:49",
+   "event": "op final",
+   "data": {
+    "title": "\u9886\u53d6\u59d4\u6258\u5956\u52b1",
+    "steps": [
+     "done:\u6784\u5efa\u4ea4\u6613",
+     "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+     "done:\u53d1\u9001\u5230\u7f51\u7edc",
+     "done:\u7b49\u5f85\u51fa\u5757 0x5605fd80598ac94f1ed97b876bb6ac5c7682197c76e619f1c35798c8fc18cf59"
+    ],
+    "done": true
+   }
+  },
+  {
+   "t": "03:56:51",
+   "event": "chain record",
+   "data": {
+    "openTx": "0xbf811bbd7dcc1cb452eba3b72378f9d6934d5eb62469119c11aaec2f5e9ac2c8",
+    "blockHash": "0x0a03ba84f7b7a8a5fa67d4626046cda9fbabfa925d71b67a8bd32cba8abeb9b2",
+    "runData": "0x0003c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0100",
+    "result": {
+     "txHash": "0x50003e888d79041abe30d6c73b7e592961271327abba00d8dc24e65d004bcf49",
+     "index": 0,
+     "data": "0x0103c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0100bf811bbd7dcc1cb452eba3b72378f9d6934d5eb62469119c11aaec2f5e9ac2c8000000000000090000000009000000fa5400000000000099dbdee4b3f45ff227871e9a6d5004b17510c18ebeffaefa0097b5ba35f2e00659175f14eebaaa611ece020ff782f815db3079d777ae92b1cd551fa951ff412b"
+    },
+    "payout": {
+     "token": 6,
+     "amount": "3"
+    },
+    "closeTx": "0x50003e888d79041abe30d6c73b7e592961271327abba00d8dc24e65d004bcf49",
+    "claimTx": "0x5605fd80598ac94f1ed97b876bb6ac5c7682197c76e619f1c35798c8fc18cf59"
+   }
+  },
+  {
+   "t": "03:56:59",
+   "event": "wallet after",
+   "data": {
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqvnhghma2hdtmxxruqg6tg99a3qy0vs9asmjax2n",
+    "ckb": "1237468938279",
+    "tokens": [
+     "1",
+     "2",
+     "0",
+     "0",
+     "0",
+     "0",
+     "7"
+    ],
+    "results": 0,
+    "openRuns": 0
+   }
+  },
+  {
+   "t": "03:58:33",
+   "event": "result",
+   "data": {
+    "status": "cleared",
+    "fights": 9,
+    "debt": 4,
+    "payout": {
+     "kind": "shards",
+     "n": 3
+    },
+    "chain": {
+     "openTx": "0xbacce7041f8f1e7f3c22a4550b33a3ee7cf9e5f8679e6e562b4a7df351672256",
+     "payout": {
+      "token": 6,
+      "amount": "3"
+     }
+    }
+   }
+  },
+  {
+   "t": "03:59:37",
+   "event": "op final",
+   "data": {
+    "title": "\u9886\u53d6\u59d4\u6258\u5956\u52b1",
+    "steps": [
+     "done:\u6784\u5efa\u4ea4\u6613",
+     "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+     "done:\u53d1\u9001\u5230\u7f51\u7edc",
+     "done:\u7b49\u5f85\u51fa\u5757 0xd61f2c41cee7f400bb28e1ad163702b0abc2a480e10ff23a9ecf4370aadeb938"
+    ],
+    "done": true
+   }
+  },
+  {
+   "t": "03:59:39",
+   "event": "chain record",
+   "data": {
+    "openTx": "0xbacce7041f8f1e7f3c22a4550b33a3ee7cf9e5f8679e6e562b4a7df351672256",
+    "blockHash": "0x80d2559aec9249586c82a1819667fc64f1f2ab01466387ad5534b77e0818903b",
+    "runData": "0x0003c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0100",
+    "result": {
+     "txHash": "0xc7e5d39848542f568ace946ff6b2d3eebef5df967a249948847925a41d067863",
+     "index": 0,
+     "data": "0x0103c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c0100bacce7041f8f1e7f3c22a4550b33a3ee7cf9e5f8679e6e562b4a7df351672256000000000200090000000004000000265f0000000000002399371804e5f23635fae8432a8bced6610c92deb2110b7cf82fb3b164ea7cd0c4c210528061e467b286e11704108ae8f6f8672909e38304ab065b1c0cc0d80f"
+    },
+    "payout": {
+     "token": 6,
+     "amount": "3"
+    },
+    "closeTx": "0xc7e5d39848542f568ace946ff6b2d3eebef5df967a249948847925a41d067863",
+    "claimTx": "0xd61f2c41cee7f400bb28e1ad163702b0abc2a480e10ff23a9ecf4370aadeb938"
+   }
+  },
+  {
+   "t": "03:59:47",
+   "event": "wallet after",
+   "data": {
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqvnhghma2hdtmxxruqg6tg99a3qy0vs9asmjax2n",
+    "ckb": "1223268935228",
+    "tokens": [
+     "1",
+     "2",
+     "0",
+     "0",
+     "0",
+     "0",
+     "10"
+    ],
+    "results": 0,
+    "openRuns": 0
+   }
+  }
+ ],
+ "newcomer": [
+  {
+   "t": "03:49:04",
+   "event": "wallet",
+   "data": {
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
+    "ckb": "0",
+    "tokens": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "results": 0,
+    "openRuns": 0
+   }
+  },
+  {
+   "t": "03:49:42",
+   "event": "grant op",
+   "data": {
+    "title": "\u65b0\u624b\u8d5e\u52a9",
+    "steps": [
+     "done:\u8d5e\u52a9\u6c60\u751f\u6210 claim cell 0x0627c2ec0e9d9d4d7d4f858ac92fa8f322bf46cd5ee73f849f7d070f2480b74a",
+     "done:\u7528\u539f\u50cf\u9886\u8fdb\u4f60\u7684\u94b1\u5305 0x7f5d413b5f213f578b7911aff333e32f8b7ab63b6b81961bc94be38da53eb0a0"
+    ],
+    "done": true
+   }
+  },
+  {
+   "t": "03:49:42",
+   "event": "wallet after grant",
+   "data": {
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
+    "ckb": "100000000000",
+    "tokens": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "results": 0,
+    "openRuns": 0
+   }
+  },
+  {
+   "t": "03:50:49",
+   "event": "result",
+   "data": {
+    "status": "extinguished",
+    "fights": 8,
+    "debt": 0,
+    "payout": {
+     "kind": "shards",
+     "n": 2
+    },
+    "chain": {
+     "openTx": "0x8d3339e7421ab927aa520e3dff6cd541d3971f82300bf106f67c5aca74773868",
+     "payout": {
+      "token": 6,
+      "amount": "2"
+     }
+    }
+   }
+  },
+  {
+   "t": "03:51:34",
+   "event": "op final",
+   "data": {
+    "title": "\u9886\u53d6\u59d4\u6258\u5956\u52b1",
+    "steps": [
+     "done:\u6784\u5efa\u4ea4\u6613",
+     "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+     "done:\u53d1\u9001\u5230\u7f51\u7edc",
+     "done:\u7b49\u5f85\u51fa\u5757 0x78d2db2ea0184d06195f37e2ad38bb0079afa34a7b79c6666fd91d68c23b09bc"
+    ],
+    "done": true
+   }
+  },
+  {
+   "t": "03:51:36",
+   "event": "chain record",
+   "data": {
+    "openTx": "0x8d3339e7421ab927aa520e3dff6cd541d3971f82300bf106f67c5aca74773868",
+    "blockHash": "0x91426257325bc37f1b28807a6227e4fd6c5ac5dadafa4942db3049a7bfe6ade9",
+    "runData": "0x000310f241e4aade839609022343e5cbdb105f753622dbf9e5cf7a3cc0451a04c19600",
+    "result": {
+     "txHash": "0x22a3a9f1288a48bca9fac2bdc707d92dfdfee60ede686e868f70c58ad0bb1c34",
+     "index": 0,
+     "data": "0x010310f241e4aade839609022343e5cbdb105f753622dbf9e5cf7a3cc0451a04c196008d3339e7421ab927aa520e3dff6cd541d3971f82300bf106f67c5aca74773868000000000001080700000000000000b649000000000000bf00aa6ad8fc97c0fffa09227f8081ec0355639a1432faf77a37dd2b384b85ea705b8f057b3813c5c6ad9a88451695410e0149b52710d907536710280e179bfb"
+    },
+    "payout": {
+     "token": 6,
+     "amount": "2"
+    },
+    "closeTx": "0x22a3a9f1288a48bca9fac2bdc707d92dfdfee60ede686e868f70c58ad0bb1c34",
+    "claimTx": "0x78d2db2ea0184d06195f37e2ad38bb0079afa34a7b79c6666fd91d68c23b09bc"
+   }
+  },
+  {
+   "t": "03:51:44",
+   "event": "wallet after",
+   "data": {
+    "address": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
+    "ckb": "85799997211",
+    "tokens": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "2"
+    ],
+    "results": 0,
+    "openRuns": 0
+   }
+  }
+ ],
+ "reorg": {
+  "openTx": "0xbf811bbd7dcc1cb452eba3b72378f9d6934d5eb62469119c11aaec2f5e9ac2c8",
+  "firstBlock": "0x77ffaf7f2c66d7983a2a218f26b197cfb3f4fe4244a674319c7e51f4965e3c24",
+  "finalBlock": "0x0a03ba84f7b7a8a5fa67d4626046cda9fbabfa925d71b67a8bd32cba8abeb9b2",
+  "note": "The open tx was first in a block that became an orphan; the close was refused (InvalidHeader). The client now waits 3 confirmations before seeding, re-checks the block before closing, and restarts a saved run whose block changed."
+ }
+}
