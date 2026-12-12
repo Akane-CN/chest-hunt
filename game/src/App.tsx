@@ -8,6 +8,7 @@ import { Logic } from "./ui/Logic";
 import { Result } from "./ui/Result";
 import { Settings } from "./ui/Settings";
 import { DuelScreen } from "./ui/DuelScreen";
+import { FiberScreen } from "./ui/FiberScreen";
 import { Title } from "./ui/Title";
 import { Toast, TooltipView } from "./ui/Overlays";
 import { ccc, client } from "./chain/chain";
@@ -55,6 +56,7 @@ export function App() {
           {screen === "history" && <History />}
           {screen === "settings" && <Settings />}
           {screen === "duel" && <DuelScreen />}
+          {screen === "fiber" && <FiberScreen />}
           <TooltipView />
           <ChainOpView />
           <Toast />

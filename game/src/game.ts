@@ -8,6 +8,7 @@ import { ERROR_TEXT } from "./i18n";
 import * as db from "./persist";
 import * as chain from "./chain/chain";
 import * as duel from "./chain/duel";
+import * as fiber from "./chain/fiber";
 import { DEFAULT_PROFILE, useStore, type ChainOp, type ChainRun, type Commission, type DuelRun, type Payout, type Profile, type TapeRecord } from "./store";
 
 export interface Board {
@@ -627,3 +628,92 @@ export async function resolveDuel(id: string) {
   }
   return done;
 }
+
+// ---------------------------------------------------------------- Fiber bounties
+
+let receiver: fiber.Receiver | null = null;
+let receiverFor = "";
+let fiberTimer: number | undefined;
+
+/** Registers this wallet with the operator's LSP (one signature, once per wallet) and starts watching bounties. */
+export async function connectFiber(): Promise<fiber.Receiver | null> {
+  const signer = chain.getSigner();
+  if (!fiber.enabled() || !signer) return null;
+  const node = st().profile.fiberNode || undefined;
+  const key = `${(await signer.getRecommendedAddressObj()).script.hash()}|${node ?? ""}`;
+  if (receiver && receiverFor === key) return receiver;
+  st().set({ fiber: { ...st().fiber, state: "connecting", error: undefined } });
+  try {
+    receiver = await fiber.Receiver.open(signer, node);
+    receiverFor = key;
+    st().set({ fiber: { state: "ready", receiverId: receiver.receiverId, node: receiver.node?.pubkey, bounties: [] } });
+    void pollFiber();
+    if (fiberTimer === undefined) fiberTimer = window.setInterval(() => void pollFiber(), 4000);
+    return receiver;
+  } catch (e) {
+    receiver = null;
+    st().set({ fiber: { ...st().fiber, state: "error", error: String((e as Error).message ?? e) } });
+    return null;
+  }
+}
+
+let polling = false;
+export async function pollFiber() {
+  if (!receiver || polling) return;
+  polling = true;
+  try {
+    const bounties = await receiver.poll();
+    const before = new Map(st().fiber.bounties.map((b) => [b.paymentHash, b.status]));
+    st().set({ fiber: { ...st().fiber, bounties, error: undefined } });
+    for (const b of bounties) if (b.status === "arrived" && before.get(b.paymentHash) && before.get(b.paymentHash) !== "arrived") sfx("coin");
+  } catch (e) {
+    st().set({ fiber: { ...st().fiber, error: String((e as Error).message ?? e) } });
+  } finally {
+    polling = false;
+  }
+}
+
+/** Asks the operator for a recorded run's Fiber bounty. Waits for the confirmations the operator needs. */
+export async function requestBounty(record: TapeRecord) {
+  const zh = L() === "zh";
+  const result = record.chain?.result;
+  if (!result || record.chain?.bounty) return;
+  const r = await connectFiber();
+  if (!r) return st().notify(st().fiber.error ?? (zh ? "连不上 Fiber 奖励服务" : "Fiber rewards are unavailable"), "error");
+  for (let i = 0; ; i++) {
+    try {
+      const sent = await r.requestBounty(result);
+      const rec = { ...record, chain: { ...record.chain!, bounty: { paymentHash: sent.paymentHash, amount: sent.amount } } };
+      await saveRecord(rec);
+      st().notify(zh ? "赏金已经通过 Fiber 发出" : "Bounty sent over Fiber", "good");
+      void pollFiber();
+      return;
+    } catch (e) {
+      const msg = String((e as Error).message ?? e);
+      if (/confirmations/.test(msg) && i < 40) {
+        st().notify(zh ? "等结果再确认几个区块…" : "Waiting for a few more blocks…");
+        await new Promise((res) => setTimeout(res, 6000));
+        continue;
+      }
+      return st().notify(msg, "error");
+    }
+  }
+}
+
+/** Path B: claims a bounty's claim cell on L1 (no signature). */
+export async function claimBounty(paymentHash: string) {
+  if (!receiver) return;
+  try {
+    await receiver.claim(paymentHash);
+    void pollFiber();
+  } catch (e) {
+    st().notify(String((e as Error).message ?? e), "error");
+  }
+}
+
+export function resetFiber() {
+  receiver = null;
+  receiverFor = "";
+  st().set({ fiber: { state: "off", bounties: [] } });
+}
+chain.onSignerChange(() => resetFiber());

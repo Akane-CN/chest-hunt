@@ -1,0 +1,70 @@
+{
+  "scenario": "A",
+  "network": "ckb-testnet",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqvnhghma2hdtmxxruqg6tg99a3qy0vs9asmjax2n",
+  "run": {
+    "status": "cleared",
+    "fights": 9,
+    "payout": {
+      "token": 3,
+      "amount": "1"
+    }
+  },
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x8b820755aa37c5e1bb9429d9bd52ac032714b29141e526dce1b7b51951587fe7",
+  "payment": "0xdaff8f0c115b00c2894f6b9c4955147a7e9a970734efcca92666ee467d5e45ee",
+  "amount": "30000000000",
+  "playerChannel": {
+    "before": "99.9000",
+    "after": "399.6000"
+  },
+  "operatorPayment": "Success",
+  "timeline": [
+    "forwarding/A",
+    "arrived/A"
+  ],
+  "checks": [
+    {
+      "name": "the page registered this wallet with the LSP",
+      "ok": true,
+      "detail": "receiver 650e03c9e6f97d77e910ade3317dbce9, with node 02716d589f2aeeaa…"
+    },
+    {
+      "name": "the registration names the player's own node",
+      "ok": true,
+      "detail": "02716d589f2aeeaa0e7a7405d0c35f055d1ae0a8de0cc29bcdcd7896b681ae2ce5"
+    },
+    {
+      "name": "the run is recorded on chain (embers-run replayed its tape)",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x8b820755aa37c5e1bb9429d9bd52ac032714b29141e526dce1b7b51951587fe7"
+    },
+    {
+      "name": "the operator paid the bounty over Fiber",
+      "ok": true,
+      "detail": "300.0000 CKB, payment 0xdaff8f0c115b00c2894f6b9c4955147a7e9a970734efcca92666ee467d5e45ee"
+    },
+    {
+      "name": "the bounty arrived over the player's channel (path A)",
+      "ok": true,
+      "detail": "arrived via path A"
+    },
+    {
+      "name": "the player's channel balance grew by the bounty less the LSP fee",
+      "ok": true,
+      "detail": "99.9000 → 399.6000 CKB (+299.7000)"
+    },
+    {
+      "name": "the operator's payment completed (the preimage reached it)",
+      "ok": true,
+      "detail": "Success; operator channel 700.0000 → 400.0000 CKB"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 8,
+  "failed": 0,
+  "finishedAt": "2026-12-12T09:37:47.921Z"
+}

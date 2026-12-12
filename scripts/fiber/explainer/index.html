@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Embers · How Fiber bounties work</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #15110d; color: #f3e6cf; font-family: system-ui, "Noto Sans CJK SC", "PingFang SC", sans-serif; }
+  .box { position: absolute; border: 2px solid #6b5a45; background: #221b14; border-radius: 10px; padding: 10px 12px; transition: opacity .6s, border-color .4s, box-shadow .4s; }
+  .box h3 { margin: 0 0 4px; font-size: 20px; color: #e6a34e; }
+  .box p { margin: 0; font-size: 14px; color: #c9bca6; line-height: 1.35; }
+  .glow { border-color: #e6a34e; box-shadow: 0 0 18px rgba(230,163,78,.55); }
+  .hidden { opacity: 0; }
+  #l1 { position: absolute; left: 40px; right: 40px; top: 420px; height: 110px; border: 2px dashed #568c7c; border-radius: 10px; background: rgba(86,140,124,.08); }
+  #l1 .label { position: absolute; left: 12px; top: 6px; color: #7fc0ab; font-size: 18px; font-weight: 600; }
+  .cell { position: absolute; top: 34px; height: 62px; border: 2px solid #7fc0ab; border-radius: 8px; background: #17221f; padding: 6px 10px; font-size: 13px; color: #cfe7de; transition: opacity .6s, left .8s, border-color .4s; }
+  .cell b { color: #7fc0ab; display: block; font-size: 14px; }
+  svg { position: absolute; inset: 0; pointer-events: none; }
+  .chan { stroke: #8a7557; stroke-width: 4; fill: none; transition: opacity .6s; }
+  .chan.dash { stroke-dasharray: 8 8; }
+  .tok { position: absolute; transition: left 1.6s ease-in-out, top 1.6s ease-in-out, opacity .5s, transform .5s; z-index: 5; white-space: nowrap; }
+  .coin { background: #e6a34e; color: #2a1c0c; font-weight: 700; border-radius: 18px; padding: 6px 12px; font-size: 15px; box-shadow: 0 0 12px rgba(230,163,78,.6); }
+  .coin .lock { background: #2a1c0c; color: #e6a34e; border-radius: 10px; padding: 1px 7px; margin-left: 6px; font-size: 12px; }
+  .hash { background: #3a2f22; border: 1px solid #b5bdc9; color: #dfe4ec; border-radius: 6px; padding: 2px 6px; font-size: 13px; font-family: ui-monospace, monospace; }
+  .key { background: #568c7c; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 14px; font-family: ui-monospace, monospace; box-shadow: 0 0 12px rgba(127,192,171,.7); }
+  .check { color: #7fc0ab; font-weight: 700; }
+  #cap { position: absolute; left: 40px; right: 40px; bottom: 26px; min-height: 120px; border-top: 2px solid #e6a34e; padding-top: 14px; }
+  #cap .zh { font-size: 25px; font-weight: 600; line-height: 1.4; }
+  #cap .en { font-size: 17px; color: #c9bca6; margin-top: 6px; line-height: 1.35; }
+  #step { position: absolute; left: 40px; top: 22px; font-size: 18px; color: #e6a34e; letter-spacing: .5px; }
+  #title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #15110d; z-index: 20; transition: opacity .8s; }
+  #title h1 { font-size: 54px; color: #e6a34e; margin: 0 0 10px; }
+  #title h2 { font-size: 26px; font-weight: 400; color: #c9bca6; margin: 0; }
+  .note { position: absolute; font-size: 14px; color: #e6a34e; transition: opacity .5s; z-index: 6; }
+  .api { position: absolute; font-size: 14px; color: #dfe4ec; background: #2b2a33; border: 1px solid #8d93a5; border-radius: 6px; padding: 3px 8px; transition: opacity .5s, left 1.4s, top 1.4s; z-index: 5; }
+</style>
+</head>
+<body>
+<div id="step"></div>
+
+<div class="box" id="op" style="left:70px;top:120px;width:260px;height:150px">
+  <h3>运营方 Operator</h3>
+  <p>自己的 Fiber 节点 + API 服务<br />Own Fiber node + API service</p>
+  <p id="opbal" style="margin-top:8px;color:#e6a34e">通道余额 channel: 800 CKB</p>
+</div>
+<div class="box" id="lsp" style="left:510px;top:120px;width:260px;height:150px">
+  <h3>LSP</h3>
+  <p>常驻在线的 Fiber 节点<br />Always-online Fiber node</p>
+  <p id="lspnote" style="margin-top:8px"></p>
+</div>
+<div class="box" id="pl" style="left:950px;top:70px;width:270px;height:250px">
+  <h3>玩家 Player</h3>
+  <div class="box" id="browser" style="left:12px;top:46px;width:242px;height:84px;padding:6px 10px">
+    <p style="color:#f3e6cf">浏览器 + 钱包 Browser + wallet</p>
+    <p id="pre" style="margin-top:4px;font-family:ui-monospace,monospace">原像 preimages: —</p>
+  </div>
+  <div class="box" id="pnode" style="left:12px;top:142px;width:242px;height:92px;padding:6px 10px">
+    <p style="color:#f3e6cf">自己的 Fiber 节点（可选）<br />Own Fiber node (optional)</p>
+    <p id="pnbal" style="margin-top:4px;color:#e6a34e">通道 channel: 100 CKB</p>
+  </div>
+</div>
+
+<div id="l1">
+  <div class="label">CKB L1</div>
+  <div class="cell hidden" id="result" style="left:40px;width:300px"><b>结果 Cell · result cell</b>embers-run 已在链上重放磁带 ✓</div>
+  <div class="cell hidden" id="claim" style="left:400px;width:330px"><b>claim Cell（async-claim-lock）</b>拿出 r₁ → 只付给玩家地址；过期 → 退给 LSP</div>
+  <div class="cell hidden" id="addr" style="left:850px;width:300px"><b>玩家 L1 地址 · player address</b><span id="addrbal">0 CKB</span></div>
+</div>
+
+<svg width="1280" height="720">
+  <path class="chan" id="c1" d="M200 270 V340 H640 V270" />
+  <path class="chan" id="c2" d="M640 340 H1085 V320" />
+  <text x="330" y="364" fill="#8a7557" font-size="13">Fiber 通道 channel</text>
+  <text x="790" y="364" fill="#8a7557" font-size="13">Fiber 通道 channel（如果有 if any）</text>
+</svg>
+
+<div id="cap"><div class="zh"></div><div class="en"></div></div>
+<div id="title"><h1>余烬 · Fiber 赏金</h1><h2>运营方的赏金怎样经 LSP 到达玩家 —— 有通道走 Fiber，没有就在 L1 领</h2><h2 style="margin-top:10px;font-size:20px">Embers · How the operator's bounty reaches a player through an LSP</h2></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const cap = (zh, en) => { $('cap').querySelector('.zh').textContent = zh; $('cap').querySelector('.en').textContent = en; };
+const step = (t) => { $('step').textContent = t; };
+const glow = (...ids) => { document.querySelectorAll('.box').forEach((b) => b.classList.remove('glow')); ids.forEach((i) => $(i).classList.add('glow')); };
+let n = 0;
+function tok(cls, html, x, y) {
+  const el = document.createElement('div');
+  el.className = 'tok ' + cls;
+  el.innerHTML = html;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.style.opacity = '0';
+  el.id = 't' + ++n;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => (el.style.opacity = '1'));
+  return el;
+}
+const move = async (el, x, y, ms = 1700) => { el.style.left = x + 'px'; el.style.top = y + 'px'; await sleep(ms); };
+const fade = (el) => { el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
+const show = (id) => $(id).classList.remove('hidden');
+const hide = (id) => $(id).classList.add('hidden');
+const P = { op: [190, 228], lsp: [610, 228], br: [1010, 152], node: [1010, 246], api: [400, 300], result: [120, 480], claim: [560, 480], addr: [980, 480] };
+
+async function setup() {
+  document.querySelectorAll('.tok').forEach((t) => t.remove());
+  $('opbal').textContent = '通道余额 channel: 800 CKB';
+  $('pnbal').textContent = '通道 channel: 100 CKB';
+  $('addrbal').textContent = '0 CKB';
+  $('lspnote').textContent = '';
+  hide('claim');
+  hide('addr');
+}
+
+async function main() {
+  await sleep(4500);
+  $('title').style.opacity = '0';
+  await sleep(900);
+
+  step('0 · 角色 Roles');
+  glow('op', 'lsp');
+  cap('运营方有自己的 Fiber 节点，与 LSP 之间有一条通道。LSP 是一个一直在线的 Fiber 节点，替经常离线的玩家收款。', 'The operator runs its own Fiber node with a channel to an LSP: an always-online Fiber node that receives for players who are often offline.');
+  await sleep(7000);
+  glow('pl');
+  cap('玩家可能只有浏览器和钱包；也可能自己跑着 Fiber 节点，与 LSP 有通道。两种都要照顾，包括一个 CKB 都没有的新玩家。', 'A player may have only a browser and a wallet, or also a Fiber node with a channel to the LSP. Both work, even for a brand-new player with no CKB at all.');
+  await sleep(7000);
+
+  step('1 · 登记 Register');
+  glow('browser', 'lsp');
+  cap('钱包签名一次，页面由签名推导出一批原像 r₁…rₙ，只留在玩家这边；把它们的哈希 H₁…Hₙ 交给 LSP。', 'The wallet signs once; the page derives preimages r₁…rₙ that stay with the player, and gives their hashes H₁…Hₙ to the LSP.');
+  $('pre').textContent = '原像 preimages: r₁ r₂ r₃ …';
+  const hs = [tok('hash', 'H₁', 1010, 322), tok('hash', 'H₂', 1050, 322), tok('hash', 'H₃', 1090, 322)];
+  await sleep(1200);
+  await Promise.all(hs.map((h, i) => move(h, 580 + i * 42, 322, 2000)));
+  $('lspnote').textContent = '已登记 H₁ H₂ H₃ …（玩家的 L1 地址、可选的节点）';
+  hs.forEach(fade);
+  await sleep(4500);
+
+  step('2 · 结果上链 Result on chain');
+  glow('browser');
+  show('result');
+  cap('玩家打完一局，把结果记上链：embers-run 脚本在链上重放磁带，结果 Cell 里写着玩家的 lock。账本卡照旧由铸币 lock 在 L1 铸出。', 'The player records a run: embers-run replays the tape on chain, and the result cell names the player\'s lock. Ledger cards are still minted on L1 by the mint lock.');
+  await sleep(7000);
+  glow('op');
+  const req = document.createElement('div');
+  req.className = 'api'; req.textContent = '领取赏金 claim bounty: result + receiver id'; req.style.left = '860px'; req.style.top = '378px';
+  document.body.appendChild(req);
+  await sleep(300);
+  await move(req, 90, 378, 1800);
+  cap('页面把结果的 out point 和接收方 id 发给运营方的 API。运营方从链上读回结果 Cell 核对，并确认接收方 id 正是这个结果里的玩家登记的。', 'The page sends the result\'s out point and its receiver id to the operator\'s API. The operator reads the result cell back from the chain and checks that the receiver id belongs to that player.');
+  const ck = document.createElement('div'); ck.className = 'note check'; ck.style.left = '420px'; ck.style.top = '382px'; ck.textContent = '✓ 链上核对 checked on chain';
+  document.body.appendChild(ck);
+  await sleep(6500);
+  fade(req); ck.remove();
+
+  step('3 · 付款并扣住 Pay, held');
+  glow('op', 'lsp');
+  cap('LSP 为 H₁ 开一张 hold invoice，运营方节点付款。钱到了 LSP 却被扣住：没有 r₁，谁也结算不了。', 'The LSP issues a hold invoice for H₁ and the operator\'s node pays it. The money reaches the LSP but is held: without r₁ nobody can settle it.');
+  let coin = tok('coin', '300 CKB<span class="lock">H₁</span>', 160, 316);
+  $('opbal').textContent = '通道余额 channel: 500 CKB（300 在途 in flight）';
+  await sleep(600);
+  await move(coin, 575, 316, 2200);
+  $('lspnote').textContent = '扣住 held: 300 CKB · H₁';
+  await sleep(5500);
+
+  step('4A · 玩家节点在线 Path A');
+  glow('lsp', 'pnode');
+  cap('A 路：玩家的节点在线、与 LSP 有通道。页面让玩家节点用同一个 H₁ 开发票，LSP 经通道转过去（扣一点手续费）。', 'Path A: the player\'s node is online with a channel. The page has it invoice the same H₁, and the LSP forwards over the channel (less a small fee).');
+  await move(coin, 1030, 316, 2200);
+  const key = tok('key', 'r₁', 1150, 318);
+  await sleep(1500);
+  cap('玩家节点用 r₁ 收下这笔钱。r₁ 沿通道回到 LSP，LSP 再用它向运营方结算。几秒钟完成。', 'The player\'s node settles with r₁. r₁ travels back to the LSP, which uses it to settle with the operator. It takes seconds.');
+  $('pnbal').textContent = '通道 channel: 399.7 CKB';
+  coin.querySelector('.lock').textContent = '✓';
+  await move(key, 700, 318, 1800);
+  await move(key, 260, 318, 1800);
+  $('opbal').textContent = '通道余额 channel: 500 CKB · 付款成功 paid ✓';
+  $('lspnote').textContent = '已结算 settled';
+  await sleep(4500);
+
+  await setup();
+  step('4B · 没有节点 Path B');
+  glow('op', 'lsp');
+  cap('B 路：同样付款、同样扣住。但玩家没有节点，或者不在线……', 'Path B: the same payment, held the same way. But the player has no node, or is offline…');
+  coin = tok('coin', '300 CKB<span class="lock">H₁</span>', 160, 316);
+  $('opbal').textContent = '通道余额 channel: 500 CKB（300 在途 in flight）';
+  await move(coin, 575, 316, 2000);
+  await sleep(1500);
+  glow('lsp');
+  show('claim');
+  cap('LSP 用自己的 CKB 在 L1 建一个 claim Cell：拿出 r₁ 的人只能把它付给玩家的地址；过期没人领，就退回给 LSP。', 'The LSP locks its own CKB in a claim cell on L1: whoever shows r₁ can only pay it to the player\'s address; unclaimed by expiry, it returns to the LSP.');
+  const lcoin = tok('coin', '298.7 CKB<span class="lock">H₁</span>', 575, 316);
+  await move(lcoin, 745, 470, 2000);
+  await sleep(5500);
+  glow('browser');
+  cap('玩家打开页面点「领取」：交易只花这个 claim Cell，手续费从它自己出。不需要签名，玩家也不需要有任何 CKB。', 'The player presses Claim: the transaction spends only the claim cell and pays its own fee. No signature, and the player needs no CKB at all.');
+  const key2 = tok('key', 'r₁', 1100, 150);
+  await move(key2, 760, 440, 2000);
+  lcoin.querySelector('.lock').textContent = '✓';
+  show('addr');
+  await move(lcoin, 1030, 486, 2000);
+  $('addrbal').textContent = '298.7 CKB';
+  fade(key2);
+  await sleep(2500);
+  glow('lsp', 'op');
+  cap('领取交易把 r₁ 公开在链上。LSP 从链上读到 r₁，向运营方结算扣住的那笔付款：运营方拿到 r₁，就是付款的收据。', 'The claim puts r₁ on chain. The LSP reads it there and settles the held payment with the operator, who gets r₁ as its receipt.');
+  const key3 = tok('key', 'r₁', 760, 440);
+  await move(key3, 640, 318, 1600);
+  await move(key3, 260, 318, 1800);
+  coin.querySelector('.lock').textContent = '✓';
+  $('opbal').textContent = '通道余额 channel: 500 CKB · 付款成功 paid ✓';
+  $('lspnote').textContent = '已结算 settled';
+  await sleep(4500);
+
+  await setup();
+  step('4C · 没人领取 Refund');
+  glow('lsp');
+  show('claim');
+  coin = tok('coin', '300 CKB<span class="lock">H₁</span>', 575, 316);
+  const rcoin = tok('coin', '298.7 CKB<span class="lock">H₁</span>', 745, 470);
+  $('opbal').textContent = '通道余额 channel: 500 CKB（300 在途 in flight）';
+  cap('如果到期都没人领：LSP 把过期的 claim Cell 收回，然后取消扣住的付款。', 'If nobody claims by expiry: the LSP takes the expired claim cell back, then cancels the held payment.');
+  await sleep(3500);
+  await move(rcoin, 575, 352, 1800);
+  fade(rcoin);
+  hide('claim');
+  await sleep(800);
+  glow('op');
+  cap('付款原路退回，运营方的通道余额恢复原样。LSP 不赚也不赔；它在任何一种结局里都拿不走这笔钱。', 'The payment returns along its route and the operator\'s channel balance is restored. The LSP neither gains nor loses; in no outcome can it keep the money.');
+  await move(coin, 160, 316, 2000);
+  fade(coin);
+  $('opbal').textContent = '通道余额 channel: 800 CKB · 已退回 returned';
+  $('lspnote').textContent = '已取消 cancelled';
+  await sleep(6000);
+
+  await setup();
+  step('总结 Summary');
+  glow();
+  hide('result');
+  cap('有通道走 Fiber，几秒到账；没有通道、没有节点、甚至没有 CKB，就在 L1 领；没人领就退回运营方。三条路用同一个哈希，LSP 始终拿不走钱。', 'With a channel, Fiber pays in seconds; with no channel, no node, or even no CKB, the player claims on L1; unclaimed, it returns to the operator. One hash for all three paths, and the LSP can never keep the money.');
+  await sleep(10000);
+  window.__done = true;
+}
+main();
+</script>
+</body>
+</html>

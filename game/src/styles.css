@@ -355,3 +355,15 @@ input:not([type]) {
 .card-pick.small .badge {
   display: none;
 }
+
+.bounty {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 4px 0;
+}
+.bounty .row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bounty .row > span {
+  white-space: nowrap;
+}

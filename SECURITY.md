@@ -13,8 +13,10 @@ To report a problem, open an issue. If the problem could cost someone funds, use
 | Player | Their own wallet; the CKB testnet; the script code hashes in [contracts/deployments/testnet.json](contracts/deployments/testnet.json) | The website, the operator, any server. Every reward is checked by a script that replays the run |
 | Operator | The deploy key (only used to deploy and to fund the sponsor pool) | Players. A forged result is refused on chain |
 | Sponsor | That the pool only pays through claim cells or back to the sponsor | Players, the page |
+| Player, for a Fiber bounty (optional) | The operator to choose to pay: a bounty is a gift, not something a script owes | The LSP. Once paid, a bounty reaches the player or returns to the operator |
+| Operator, paying bounties | Its own Fiber node and API; the chain, to tell real results apart | The LSP and the player. A payment completes only with the player's preimage, which is the operator's receipt |
 
-No server holds a key, and no key ships with the site. The page signs through the player's wallet (CCC: JoyID, MetaMask, a private key, …).
+Playing needs no server, and no key ships with the site. The optional Fiber bounty service runs the operator's own Fiber node, which holds the operator's keys and pays from the operator's funds. The page signs through the player's wallet (CCC: JoyID, MetaMask, a private key, …).
 
 ## What the scripts guarantee
 
@@ -23,6 +25,8 @@ No server holds a key, and no key ships with the site. The page signs through th
 - **A Ledger card must be held to be brought.** Opening a run that names a card must spend at least one of that card's tokens from the player's own lock.
 - **A duel cannot be won without playing its seed.** `embers-duel` lets stake cells move only in a transaction that spends the duel cell, and checks every stake in it. The seed is the block that committed the match, recorded from `header_deps`. A tape is revealed only after both commitments, or after the commit window is closed. It must match `blake2b(player ‖ salt ‖ tape)` and replay on that seed with that player's cards. The winner takes exactly both stakes, and the offerer's deposit returns to the offerer.
 - **Pool CKB reaches a player only through a claim cell, or goes back to the sponsor.** A grant pays exactly `grant` into an async-claim-lock cell, which refunds to the sponsor once it expires. The pool cell must be the transaction's only input, and the fee is capped at 0.01 CKB.
+
+- **A Fiber bounty cannot be kept by the LSP.** This is RFC 0001 in fiber-claim-cell. The LSP holds the incoming payment with a hold invoice and can settle it only with the player's preimage. On path A, it gets that preimage only by paying the player over their channel. On path B, it gets it only when the player claims the claim cell, whose lock pays only the player's lock before expiry and only the LSP after. The operator pays only a receiver id that it recomputed from the result cell's player lock, so a bounty cannot be redirected to another player.
 
 ## Known limits
 
@@ -36,6 +40,9 @@ No server holds a key, and no key ships with the site. The page signs through th
 | **Duel deadlines are enforced when someone acts.** CKB can prove "after", not "before". A late commit still counts until someone closes the commit window. | A late committer gains search time, but learns nothing: no tape is revealed before the window closes. | The page offers **Close commits** once the deadline passes. |
 | **A duel's salt and tape live on the device that played.** | If that device loses them, the player cannot reveal and loses by default. | Accepted. The page keeps them in IndexedDB until the duel is settled. |
 | **A stake is a whole cell.** The winner takes the tokens and the CKB holding them, about 170 CKB per stake. | The loser loses that CKB too. | Stated on the duel page and here. Paying only the tokens would need the winner to fund a new cell. |
+| **Bounties can be farmed like rewards.** Each bounty needs a real run recorded on chain, but anyone can create many wallets. | Testnet CKB drains faster. | One bounty per result, at most 5 per player lock per day (`operator/bounty.ts`). Mainnet would need more, the same as for the sponsor pool. |
+| **Path A gives a web page the player's node RPC.** The node must allow the game's origin (CORS). | Any page on an allowed origin can call that RPC, which can send payments. | The page calls only `node_info` and `new_invoice`. Players should allow only the game's origin; the Fiber page says the node is optional. |
+| **The receive seed is kept in the browser** (`localStorage`). | Whoever reads it can claim a waiting bounty, but only to the player's own lock or registered node. | Same model as fiber-claim-cell's receive page. Passkey wallets cannot recover it on another device. |
 | **The grant preimage lives in the page.** If the tab closes between grant and claim, the grant cannot be claimed. | The grant refunds to the sponsor after 7 days. | Accepted. |
 
 ## Website
@@ -53,7 +60,7 @@ No server holds a key, and no key ships with the site. The page signs through th
 | `engine/` (rules, WebAssembly) | `cargo audit` | 10 crates | 0 vulnerabilities, 0 warnings |
 | `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel` (on chain) | `cargo audit` | 25 / 25 / 24 / 25 crates | 0 vulnerabilities, 0 warnings |
 | `contracts/tests` (test only, never shipped) | `cargo audit` | 204 crates | 0 vulnerabilities; 5 warnings in ckb-testtool's tree (`paste` unmaintained; `faster-hex`, `lru`, `memmap2`, `rand 0.7` unsound) |
-| `game/` (the website) | `npm audit` | 416 packages | 0 high; 23 low, all one root: `elliptic` 6.6.1 |
+| `game/` (the website) | `npm audit` | 416 packages | 0 high; 24 low, all one root: `elliptic` 6.6.1 |
 | repository root (deploy scripts) | `npm audit` | 141 packages | 0 high; 5 low, same root |
 | `scripts/ckbfs/` (publishing the mirror; not shipped) | `npm audit` | 173 packages | 0 high; 7 low, same root (`elliptic`, here also through `secp256k1` ← `bitcoinjs-message` ← `@ckb-ccc/core` 0.1.2, which `@ckbfs/api` pins) |
 

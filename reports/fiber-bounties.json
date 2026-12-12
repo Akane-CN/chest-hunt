@@ -1,0 +1,123 @@
+{
+  "network": "ckb-testnet",
+  "fiber": "fnn v0.10.1",
+  "nodes": "operator → LSP → player node, run locally against CKB testnet",
+  "runs": [
+    {
+      "report": "fiber-bounty-B.json",
+      "scenario": "B: claim cell on L1, claimed with no signature",
+      "bounty": "300 CKB",
+      "run": {
+        "status": "cleared",
+        "fights": 9,
+        "payout": {
+          "token": 0,
+          "amount": "1"
+        }
+      },
+      "closeTx": "https://testnet.explorer.nervos.org/transaction/0xae87bb4b5102699afc7a7b3e1ef24b44df5c169aa8c3c582d6fd27fd0956e901",
+      "fiberPayment": "0xce28d593a8a270532a1db3f76b180a156be3aaef690e611aa7a4b02d452d4229",
+      "lspStates": "OPEN → HELD → CELL_PENDING → CELL_LIVE → CLAIMED → SETTLED",
+      "claimCell": "https://testnet.explorer.nervos.org/transaction/0x004f68dc543dd4921221a4a1ad9437fbdbf634500949fa6b337804cc8f711ba2",
+      "claim": "https://testnet.explorer.nervos.org/transaction/0x56c064e0f0bb78cfd045b176f71f890d2b2bdb28af776985074a26de98429ce0",
+      "operatorPayment": "Success",
+      "checks": "8/8"
+    },
+    {
+      "report": "fiber-bounty-A.json",
+      "scenario": "A: forwarded over the player's channel",
+      "bounty": "300 CKB",
+      "run": {
+        "status": "cleared",
+        "fights": 9,
+        "payout": {
+          "token": 3,
+          "amount": "1"
+        }
+      },
+      "closeTx": "https://testnet.explorer.nervos.org/transaction/0x8b820755aa37c5e1bb9429d9bd52ac032714b29141e526dce1b7b51951587fe7",
+      "fiberPayment": "0xdaff8f0c115b00c2894f6b9c4955147a7e9a970734efcca92666ee467d5e45ee",
+      "lspStates": "OPEN → HELD → FORWARDING → CLAIMED → SETTLED",
+      "operatorPayment": "Success",
+      "checks": "8/8"
+    },
+    {
+      "report": "fiber-bounty-refund.json",
+      "scenario": "C: unclaimed, refunded to the operator",
+      "bounty": "200 CKB",
+      "run": {
+        "status": "extinguished",
+        "fights": 8,
+        "payout": {
+          "token": 6,
+          "amount": "2"
+        }
+      },
+      "closeTx": "https://testnet.explorer.nervos.org/transaction/0xd8629d76dd3cd674147c92cb78e9145029ac6b3bf23f7ee78feae04bf2fa6d00",
+      "fiberPayment": "0x089f7f33a0e1eb6ad5656ddd011346d95f8226d9db3baebf898560a225b2e7f3",
+      "lspStates": "OPEN → HELD → CELL_PENDING → CELL_LIVE → REFUNDING → FAILED",
+      "claimCell": "https://testnet.explorer.nervos.org/transaction/0x6835cfa9ed1d79e6c79945a7129803cd703974159a6c810f4472bd2797a367a6",
+      "refund": "https://testnet.explorer.nervos.org/transaction/0x0756ed42de1a0995119da78f14345fa159a1f154aa5b3d6798b42a6305c4e3a9",
+      "operatorPayment": "Failed",
+      "checks": "6/6"
+    },
+    {
+      "report": "fiber-bounty-demo-B.json",
+      "scenario": "B: claim cell on L1, claimed with no signature",
+      "bounty": "300 CKB",
+      "run": {
+        "status": "cleared",
+        "fights": 9,
+        "payout": {
+          "token": 3,
+          "amount": "1"
+        }
+      },
+      "closeTx": "https://testnet.explorer.nervos.org/transaction/0x2f19e2166d7ec25994ef4c07a77691dcad65b1aafe56b479626a35de735e3cb8",
+      "fiberPayment": "0x62d6dbdcbe5dd7eaac91983d64ca1874684b2a1fcb49a4d28d814002956ac00c",
+      "lspStates": "OPEN → HELD → CELL_PENDING → CELL_LIVE → CLAIMED → SETTLED",
+      "claimCell": "https://testnet.explorer.nervos.org/transaction/0xa0fce39cec595745cb70d8227a95c1d7c7a5af689e047e9f7fbb09e522838f78",
+      "claim": "https://testnet.explorer.nervos.org/transaction/0xc1fb724dbfbfe8febeeb8594bf1c09e31cf7b295400139f339d871bd299ca23e",
+      "operatorPayment": "Success",
+      "checks": "8/8"
+    },
+    {
+      "report": "fiber-bounty-demo-A.json",
+      "scenario": "A: forwarded over the player's channel",
+      "bounty": "200 CKB",
+      "run": {
+        "status": "extinguished",
+        "fights": 6,
+        "payout": {
+          "token": 6,
+          "amount": "2"
+        }
+      },
+      "closeTx": "https://testnet.explorer.nervos.org/transaction/0x29833f6e5611225b1c180caac60bb6c7a7d0503cf5b415c84562b3f38fee02e1",
+      "fiberPayment": "0xec4740928becaeb6efb35f0079465793a7961dccef60caf1c80c636fb4487495",
+      "lspStates": "OPEN → HELD → FORWARDING → CLAIMED → SETTLED",
+      "operatorPayment": "Success",
+      "checks": "8/8"
+    },
+    {
+      "report": "fiber-bounty-demo-refund.json",
+      "scenario": "C: unclaimed, refunded to the operator",
+      "bounty": "200 CKB",
+      "run": {
+        "status": "extinguished",
+        "fights": 8,
+        "payout": {
+          "token": 6,
+          "amount": "2"
+        }
+      },
+      "closeTx": "https://testnet.explorer.nervos.org/transaction/0xd02c4253f9162d37baf7fbf04bfc9d08f5c2d53f4987e7d2997f91374c7cdcc0",
+      "fiberPayment": "0xc8e3272a42380df199e15a4304347863e749c8874a9c6979d8eacf14133a033b",
+      "lspStates": "OPEN → HELD → CELL_PENDING → CELL_LIVE → REFUNDING → FAILED",
+      "claimCell": "https://testnet.explorer.nervos.org/transaction/0xc639845a90844b32b1c56ba100e8bd6ec6d430806e4fde034d9cde0d60074d8a",
+      "refund": "https://testnet.explorer.nervos.org/transaction/0x406b1d2b25fb52c626d6d9ae20a093c83d50efc05d9157722072d0e2cac92a68",
+      "operatorPayment": "Failed",
+      "checks": "6/6"
+    }
+  ]
+}

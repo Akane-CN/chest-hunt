@@ -1,0 +1,71 @@
+{
+  "scenario": "B",
+  "network": "ckb-testnet",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
+  "run": {
+    "status": "cleared",
+    "fights": 9,
+    "payout": {
+      "token": 3,
+      "amount": "1"
+    }
+  },
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x2f19e2166d7ec25994ef4c07a77691dcad65b1aafe56b479626a35de735e3cb8",
+  "payment": "0x62d6dbdcbe5dd7eaac91983d64ca1874684b2a1fcb49a4d28d814002956ac00c",
+  "amount": "30000000000",
+  "claimCell": "https://testnet.explorer.nervos.org/transaction/0xa0fce39cec595745cb70d8227a95c1d7c7a5af689e047e9f7fbb09e522838f78",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0xc1fb724dbfbfe8febeeb8594bf1c09e31cf7b295400139f339d871bd299ca23e",
+  "operatorPayment": "Success",
+  "timeline": [
+    "sending",
+    "confirming/B",
+    "ready/B",
+    "claiming/B",
+    "arrived/B"
+  ],
+  "checks": [
+    {
+      "name": "the page registered this wallet with the LSP",
+      "ok": true,
+      "detail": "receiver 960734973068930354d189f3c8874d46, no node"
+    },
+    {
+      "name": "the run is recorded on chain (embers-run replayed its tape)",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x2f19e2166d7ec25994ef4c07a77691dcad65b1aafe56b479626a35de735e3cb8"
+    },
+    {
+      "name": "the operator paid the bounty over Fiber",
+      "ok": true,
+      "detail": "300.0000 CKB, payment 0x62d6dbdcbe5dd7eaac91983d64ca1874684b2a1fcb49a4d28d814002956ac00c"
+    },
+    {
+      "name": "the bounty waits on L1 in a claim cell (path B)",
+      "ok": true,
+      "detail": "ready; cell 0xa0fce39cec595745cb70d8227a95c1d7c7a5af689e047e9f7fbb09e522838f78; 557953 s to claim"
+    },
+    {
+      "name": "claiming lands the bounty in the player's L1 address",
+      "ok": true,
+      "detail": "arrived, claim 0xc1fb724dbfbfe8febeeb8594bf1c09e31cf7b295400139f339d871bd299ca23e"
+    },
+    {
+      "name": "the claim spends only the claim cell: no signature, no CKB of the player's own",
+      "ok": true,
+      "detail": "1 input, 1 output of 298.7000 CKB"
+    },
+    {
+      "name": "the operator's payment completed (the preimage reached it)",
+      "ok": true,
+      "detail": "Success; operator channel 800.0000 → 500.0000 CKB"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 8,
+  "failed": 0,
+  "finishedAt": "2026-12-12T10:02:36.806Z"
+}

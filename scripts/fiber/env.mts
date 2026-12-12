@@ -1,0 +1,96 @@
+/**
+ * The Fiber side of Embers, run locally against CKB testnet, for a demo or a test:
+ *
+ *   operator node ──channel──▶ LSP node ──channel──▶ player node (optional, for path A)
+ *
+ * plus the LSP module (fiber-claim-cell) and the operator API (operator/). The game
+ * itself stays a static page; point a test build at OPERATOR_URL below.
+ *
+ *   TESTNET_PRIVATE_KEY=0x… FNN_BIN=… FNN_CONFIG_TEMPLATE=… npx tsx scripts/fiber/env.mts
+ *
+ * Environment:
+ *   CLAIM_EXPIRY_SECONDS  shorten the L1 claim window (to show a refund); default: real (hours)
+ *   TWAKE_SECONDS         how long the LSP waits for a player's node before going on chain (default 20)
+ *
+ * Node keys, channels and LSP state live in FIBER_E2E_DIR (default /home/user/.fiber-e2e) and
+ * are reused across runs.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { AsyncReceiveLsp, ccc, createLspServer } from "fiber-claim-cell";
+import { connectPeers, startNode, startTestEnv, stopNode, WORK_DIR } from "fiber-claim-cell/testnet-env";
+import { lspConfig } from "../../operator/lsp.js";
+import { operatorDeps } from "../../operator/main.js";
+import { createOperatorServer } from "../../operator/server.js";
+
+export const LSP_PORT = 18300;
+export const OPERATOR_PORT = 18400;
+const log = (m: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
+
+export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeSeconds?: bigint; statePrefix?: string } = {}) {
+  const env = await startTestEnv(log);
+  const { client, funder, nodes } = env;
+  // The player's node stands for a player who runs Fiber: the game page talks to its
+  // RPC for path A, so that RPC must allow the page's origin (CORS). A real player
+  // would list only the game's origin.
+  const playerConfig = join(WORK_DIR, "receiver", "config.yml");
+  const config = readFileSync(playerConfig, "utf8");
+  if (!/cors_enabled/.test(config)) {
+    writeFileSync(playerConfig, config.replace(/^rpc:\n/m, "rpc:\n  cors_enabled: true\n"));
+    await stopNode("receiver");
+    nodes.receiver = await startNode("receiver");
+    await connectPeers(nodes.lsp, nodes.receiver);
+    log("player node restarted with CORS on its RPC");
+  }
+  const lsp = new AsyncReceiveLsp(
+    lspConfig({
+      fiber: nodes.lsp.rpc,
+      client,
+      signer: funder,
+      statePath: join(WORK_DIR, `${opts.statePrefix ?? "embers"}-lsp-state.json`),
+      tWakeSeconds: opts.tWakeSeconds,
+      testClaimExpirySeconds: opts.claimExpirySeconds,
+      log: (m: string) => log(`lsp: ${m}`),
+    }),
+  );
+  await lsp.init();
+  const lspServer = createLspServer(lsp);
+  await new Promise<void>((r) => lspServer.listen(LSP_PORT, "127.0.0.1", r));
+  const ticker = setInterval(() => void lsp.tick().catch((e) => log(`lsp tick: ${(e as Error).message}`)), 3000);
+
+  const lspUrl = `http://127.0.0.1:${LSP_PORT}`;
+  const deps = operatorDeps({
+    fiber: nodes.payer.rpc,
+    lspUrl,
+    client,
+    statePath: join(WORK_DIR, `${opts.statePrefix ?? "embers"}-operator-state.json`),
+    log: (m) => log(`operator: ${m}`),
+  });
+  const operator = createOperatorServer(deps);
+  await new Promise<void>((r) => operator.listen(OPERATOR_PORT, "127.0.0.1", r));
+  log(`LSP API ${lspUrl}; operator API http://127.0.0.1:${OPERATOR_PORT}; CKB RPC relay http://127.0.0.1:18114/`);
+  return {
+    env,
+    lsp,
+    nodes,
+    client: client as ccc.Client,
+    urls: { lsp: lspUrl, operator: `http://127.0.0.1:${OPERATOR_PORT}`, rpc: "http://127.0.0.1:18114/", playerNode: "http://127.0.0.1:18247" },
+    stop: () => {
+      clearInterval(ticker);
+      lspServer.close();
+      operator.close();
+      env.stop();
+    },
+  };
+}
+
+if (process.argv[1]?.endsWith("env.mts")) {
+  const side = await startFiberSide({
+    claimExpirySeconds: process.env.CLAIM_EXPIRY_SECONDS ? BigInt(process.env.CLAIM_EXPIRY_SECONDS) : undefined,
+    tWakeSeconds: process.env.TWAKE_SECONDS ? BigInt(process.env.TWAKE_SECONDS) : undefined,
+  });
+  writeFileSync(join(WORK_DIR, "embers-env.json"), JSON.stringify({ ...side.urls, operatorNode: side.nodes.payer.pubkey, lspNode: side.nodes.lsp.pubkey, playerNode: side.nodes.receiver.pubkey }, null, 2));
+  log("ready; Ctrl-C to stop");
+  process.on("SIGINT", () => { side.stop(); process.exit(0); });
+  process.on("SIGTERM", () => { side.stop(); process.exit(0); });
+}

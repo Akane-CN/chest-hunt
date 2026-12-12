@@ -1,0 +1,58 @@
+{
+  "scenario": "refund",
+  "network": "ckb-testnet",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
+  "run": {
+    "status": "extinguished",
+    "fights": 8,
+    "payout": {
+      "token": 6,
+      "amount": "2"
+    }
+  },
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0xd02c4253f9162d37baf7fbf04bfc9d08f5c2d53f4987e7d2997f91374c7cdcc0",
+  "payment": "0xc8e3272a42380df199e15a4304347863e749c8874a9c6979d8eacf14133a033b",
+  "amount": "20000000000",
+  "operatorPayment": "Failed",
+  "timeline": [
+    "sending",
+    "confirming/B",
+    "returning/B",
+    "returned/B"
+  ],
+  "checks": [
+    {
+      "name": "the page registered this wallet with the LSP",
+      "ok": true,
+      "detail": "receiver 960734973068930354d189f3c8874d46, no node"
+    },
+    {
+      "name": "the run is recorded on chain (embers-run replayed its tape)",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0xd02c4253f9162d37baf7fbf04bfc9d08f5c2d53f4987e7d2997f91374c7cdcc0"
+    },
+    {
+      "name": "the operator paid the bounty over Fiber",
+      "ok": true,
+      "detail": "200.0000 CKB, payment 0xc8e3272a42380df199e15a4304347863e749c8874a9c6979d8eacf14133a033b"
+    },
+    {
+      "name": "unclaimed, the bounty went back (claim cell refunded, payment cancelled)",
+      "ok": true,
+      "detail": "sending → confirming/B → returning/B → returned/B"
+    },
+    {
+      "name": "the operator's payment failed cleanly and its channel balance is back",
+      "ok": true,
+      "detail": "Failed; 800.0000 → 800.0000 CKB"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 6,
+  "failed": 0,
+  "finishedAt": "2026-12-12T10:17:14.975Z"
+}

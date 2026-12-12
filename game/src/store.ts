@@ -3,8 +3,9 @@ import type { Lang } from "./content";
 import type { Preview, State } from "./engine";
 import type { Account, CellRef } from "./chain/chain";
 import type { DuelCell } from "./chain/duelTx";
+import type { BountyView } from "./chain/fiber";
 
-export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings" | "duel";
+export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings" | "duel" | "fiber";
 
 export type Profile = {
   lang: Lang;
@@ -14,6 +15,8 @@ export type Profile = {
   /** Owned count of each Ledger card L1–L6 (stands in for xUDT balances). */
   collection: number[];
   shards: number;
+  /** The player's own Fiber node RPC (with CORS allowed for this page), for path A. */
+  fiberNode?: string;
 };
 
 export const DEFAULT_PROFILE: Profile = {
@@ -37,7 +40,7 @@ export type DuelRun = { id: string; side: 0 | 1 };
 export type ChainRun = { openTx: string; blockHash: string; runData: string };
 
 /** On-chain progress of a finished run. */
-export type ChainRecord = ChainRun & { closeTx?: string; claimTx?: string; result?: CellRef; payout?: { token: number; amount: string } | null };
+export type ChainRecord = ChainRun & { closeTx?: string; claimTx?: string; result?: CellRef; payout?: { token: number; amount: string } | null; bounty?: { paymentHash: string; amount: string } };
 
 export type OpStep = { label: string; state: "todo" | "active" | "done" | "error"; hash?: string };
 export type ChainOp = { title: string; steps: OpStep[]; error?: string; done?: boolean; note?: string };
@@ -102,6 +105,8 @@ type Store = {
   op: ChainOp | null;
   duels: DuelCell[] | null;
   duelsLoading: boolean;
+  /** Fiber bounties: off until the player registers this wallet with the LSP. */
+  fiber: { state: "off" | "connecting" | "ready" | "error"; receiverId?: string; node?: string; error?: string; bounties: BountyView[] };
   set: (p: Partial<Store>) => void;
   setProfile: (p: Partial<Profile>) => void;
   go: (screen: Screen) => void;
@@ -133,6 +138,7 @@ export const useStore = create<Store>((set, get) => ({
   op: null,
   duels: null,
   duelsLoading: false,
+  fiber: { state: "off", bounties: [] },
   set: (p) => set(p),
   setProfile: (p) => set({ profile: { ...get().profile, ...p } }),
   go: (screen) => set({ prev: get().screen, screen, tooltip: null, modal: null }),

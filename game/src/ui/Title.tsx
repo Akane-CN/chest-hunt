@@ -1,4 +1,5 @@
 import { DUELS } from "../chain/duel";
+import { enabled as fiberEnabled } from "../chain/fiber";
 import { continueRun, saveProfile } from "../game";
 import { t } from "../i18n";
 import { useStore } from "../store";
@@ -45,6 +46,11 @@ export function Title() {
         </button>
       </div>
       <div className="row" style={{ position: "absolute", right: 14, top: 12 }}>
+        {fiberEnabled() && (
+          <button className="btn" id="fiber-menu" onClick={() => go("fiber")} title={lang === "zh" ? "运营方通过 Fiber 发的 CKB 赏金" : "CKB bounties the operator pays over Fiber"}>
+            {lang === "zh" ? "Fiber 赏金" : "Fiber bounties"}
+          </button>
+        )}
         <WalletButton />
         <button className={`btn ${lang === "en" ? "gold" : ""}`} onClick={() => void saveProfile({ lang: "en" })}>
           EN

@@ -82,5 +82,6 @@ Practice runs offline: the seed is random, the collection lives on this device, 
 | `src/pixi/board.ts` | The fight board and its event animations |
 | `src/ui/` | React screens and overlays; `Auction.tsx` is the Midnight Auction |
 | `src/content.ts`, `src/i18n.ts` | Names and texts in both languages |
+| `src/chain/fiber.ts`, `src/ui/FiberScreen.tsx` | Fiber bounties: register with the LSP, ask the operator, forward over the player's node (path A) or claim on L1 (path B) ([docs/FIBER.md](../docs/FIBER.md)) |
 | `public/ckbfs/` | The loader for the copy on chain: it reads the site from a CKBFS file and serves it with a service worker ([docs/CKBFS.md](../docs/CKBFS.md)) |
 | `public/fonts/fusion-pixel-12/` | [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) 12px, SIL Open Font License 1.1 (`OFL.txt`) |

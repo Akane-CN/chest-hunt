@@ -23,6 +23,7 @@ if (import.meta.env.VITE_TEST_HOOKS === "1") {
         w.embersTestSigner = true;
         chain.setSigner(new chain.ccc.SignerCkbPrivateKey(chain.client, privateKey));
       },
+      getSigner: () => chain.getSigner(),
     };
   });
 }

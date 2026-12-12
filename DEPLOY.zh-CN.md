@@ -6,6 +6,7 @@
 
 - **链上（CKB 测试网）：** 三个脚本，外加一个给新玩家的赞助池。
 - **链下：** 一个静态网站。没有服务器、没有数据库、没有 API key：页面直接连公共测试网 RPC 和玩家的钱包。
+- **可选：** 运营方的 Fiber 赏金服务（第 7 步）：服务器上的一个 Fiber 节点、一个 LSP 和一个小 API。
 
 按顺序完成各步，每一步都写了怎么检查，检查通过再往下走。最后按[汇报](#汇报)一节报告。
 
@@ -247,6 +248,40 @@ npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
 ```
 
 JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。`tests/e2e/joyid-canary.cjs` 检查到这道门为止的所有环节。
+
+## 7. Fiber 赏金（可选）
+
+这会给每一局记上链的对局加一笔经 Fiber 支付的 CKB 赏金，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)。网站仍然是静态的。运营方需要在服务器上长期运行三个进程：
+
+| 进程 | 命令 | 需要 |
+| --- | --- | --- |
+| 运营方 Fiber 节点 | `fnn -c config.yml -d <目录>`（[Fiber v0.10.1](https://github.com/nervosnetwork/fiber)） | 一个有 CKB 的 L1 钱包，用来开通道 |
+| LSP 节点 + LSP 模块 | 节点用 `fnn …`，模块用 `npx tsx operator/lsp.ts` | 一个持有 CKB 的 L1 私钥（`LSP_KEY_FILE`），用来建 claim Cell：每笔 B 路赏金在领取或退回前，会占用赏金本身外加约 130 CKB |
+| 运营方 API | `npx tsx operator/main.ts` | 运营方节点的 RPC 和 LSP 的 API |
+
+步骤：
+1. 用 Fiber 源码里的测试网配置（`config/testnet/config.yml`）启动两个 Fiber 节点。RPC 只监听 `127.0.0.1`。
+2. 从运营方节点向 LSP 节点开一条通道（先 `connect_peer` 再 `open_channel`，例如 1,000 CKB），等它变成 `ChannelReady`。
+3. 启动 LSP 模块：
+
+   ```bash
+   LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key npx tsx operator/lsp.ts
+   ```
+
+4. 启动运营方 API：
+
+   ```bash
+   OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
+   ```
+
+5. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
+6. 构建网站时设置 `VITE_OPERATOR_URL=https://operator.example.org`。用 GitHub Pages 的话，设置仓库变量 `OPERATOR_URL`，工作流会把它传给构建。
+
+赏金规则和每位玩家的每日上限在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
+
+**检查：**
+- `curl https://operator.example.org/api/info` 返回 LSP 地址和赏金规则。
+- 网站标题页出现 **Fiber 赏金**；一局记上链之后，结算页会提供领取赏金。
 
 ## 汇报
 

@@ -6,6 +6,7 @@ You are deploying **Embers**, a deck-building game whose runs are verified on CK
 
 - **On chain (CKB testnet):** three scripts, plus a sponsor pool for new players.
 - **Off chain:** one static website. There is no server, no database and no API key: the page talks to the public testnet RPC and to the player's wallet.
+- **Optional:** the operator's Fiber bounty service (step 7): a Fiber node, an LSP and a small API on a server.
 
 Work through the steps in order. Each step says how to check it before you go on. Report the items in [Report back](#report-back) at the end.
 
@@ -247,6 +248,40 @@ The site loaded from CKBFS, after `npm run build` and `npx vite preview --port 4
 ```
 
 The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that gate.
+
+## 7. Fiber bounties (optional)
+
+This adds a CKB bounty per recorded run, paid over Fiber; see [docs/FIBER.md](docs/FIBER.md). The site stays static. The operator runs three long-lived processes on a server:
+
+| Process | Command | Needs |
+| --- | --- | --- |
+| Operator Fiber node | `fnn -c config.yml -d <dir>` ([Fiber v0.10.1](https://github.com/nervosnetwork/fiber)) | An L1 wallet with CKB for its channel |
+| LSP node + LSP module | `fnn …` for the node, then `npx tsx operator/lsp.ts` | An L1 key (`LSP_KEY_FILE`) holding CKB for claim cells: each path-B bounty ties up its amount plus about 130 CKB until claim or refund |
+| Operator API | `npx tsx operator/main.ts` | The operator node's RPC and the LSP's API |
+
+Steps:
+1. Start both Fiber nodes from the testnet config in the Fiber source (`config/testnet/config.yml`). Keep their RPCs on `127.0.0.1`.
+2. Open a channel from the operator node to the LSP node (`connect_peer`, then `open_channel`, for example 1,000 CKB). Wait until it is `ChannelReady`.
+3. Start the LSP module:
+
+   ```bash
+   LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key npx tsx operator/lsp.ts
+   ```
+
+4. Start the operator API:
+
+   ```bash
+   OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
+   ```
+
+5. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`) and the LSP API. Both send CORS headers for any origin and use no cookies.
+6. Build the site with `VITE_OPERATOR_URL=https://operator.example.org`. With GitHub Pages, set a repository variable `OPERATOR_URL`; the workflow passes it to the build.
+
+The bounty table and the daily cap per player are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
+
+**Check:**
+- `curl https://operator.example.org/api/info` names the LSP and shows the bounty table.
+- In the site, the title page shows **Fiber bounties**. After a run is recorded on chain, its result screen offers the bounty.
 
 ## Report back
 
