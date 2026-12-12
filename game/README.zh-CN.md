@@ -34,6 +34,10 @@ npm run dev
 
 钱包的签名写在玩家一个普通 Cell 的第 0 个 witness 上；对局 Cell 自己的 witness 只放磁带，任何钱包都不会动到它。代码在 `src/chain/chain.ts`。放在禁止外部请求的沙箱里的页面（例如 claude.ai 的 artifact）连不上网络，只能离线练习。
 
+## 用 JoyID 测试
+
+JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的 WebAuthn 凭据。`tests/e2e/joyid-canary.cjs` 在线上页面检查到这一步为止的所有环节（连接器、弹窗、`window.opener`、WebAuthn），并预期遇到 JoyID 的拦截。`../scripts/chain/joyid-lock.mts` 像 JoyID 原生密钥那样签名，检查真实的 JoyID lock 接受游戏的开局、结束和领奖交易。见[开发日志](../docs/devlog/2026-12-12.zh-CN.md)。
+
 ## 离线练习
 
 离线练习不联网：种子是随机的，收藏存在本设备，奖励在本地验证磁带后发放。设置里的"拥有全部账本卡"只对离线练习有效。

@@ -1,0 +1,41 @@
+{
+  "joyidPopup": {
+    "page": "https://akane-cn.github.io/embers/",
+    "popup": "https://testnet.joyid.dev/auth",
+    "openerKept": true,
+    "credentialCreated": true,
+    "aaguid": "01020304-0506-0708-0102-030405060708",
+    "outcome": "gated: JoyID is not supported in current environment",
+    "date": "2026-12-12"
+  },
+  "joyidLock": {
+    "steps": [
+      {
+        "name": "open a run (JoyID signature)",
+        "tx": "0x5862378bd875e7d81e69d037e5f19a7c805c93b7cf94d5a80245dec87971aa0e"
+      },
+      {
+        "name": "close: signature in witness 0, tape in witness 1 (JoyID signature)",
+        "tx": "0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff"
+      },
+      {
+        "name": "claim 1 of token 6 (JoyID signature)",
+        "tx": "0x859e55eca14276104752c2e4729eb9f85664a4b0a48a8d77155bd5151abd9c0b"
+      }
+    ],
+    "address": "ckt1qrfrwcdnvssswdwpn3s9v8fp87emat306ctjwsm3nmlkjg8qyza2cqgqq8h54w08qnmtlwqud3zdrsthhswf727cpufz4wd0",
+    "result": {
+      "status": "extinguished",
+      "fights": 4,
+      "debt": 0
+    },
+    "payout": {
+      "token": 6,
+      "amount": 1,
+      "commission": 1,
+      "status": 1,
+      "fights_passed": 4,
+      "debt": 0
+    }
+  }
+}

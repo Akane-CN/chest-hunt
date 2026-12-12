@@ -34,6 +34,10 @@ About 700 testnet CKB covers a run. A wallet with less gets a **starter grant** 
 
 The wallet signs in witness 0 on a plain cell of the player's; the run cell's own witness carries only the tape, so no wallet can disturb it. The code is in `src/chain/chain.ts`. Pages hosted inside a sandbox that blocks outside requests (such as a claude.ai artifact) cannot reach the network and offer practice only.
 
+## Testing with JoyID
+
+JoyID's popup cannot be driven to the end automatically: it rejects the WebAuthn credential of a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that point on the live page (connector, popup, `window.opener`, WebAuthn) and expects JoyID's gate. `../scripts/chain/joyid-lock.mts` signs as a JoyID native key would and checks that the real JoyID lock accepts the game's open, close and claim transactions. See the [devlog](../docs/devlog/2026-12-12.md).
+
 ## Practice mode
 
 Practice runs offline: the seed is random, the collection lives on this device, and payouts are granted after a local verification of the tape. The Settings switch "own every Ledger card" applies to practice only.
