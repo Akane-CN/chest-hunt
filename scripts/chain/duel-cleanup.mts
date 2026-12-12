@@ -23,14 +23,14 @@ for (const dc of await chain.list()) {
   const both = d.entries[0].revealed && d.entries[1].revealed;
   const origin = d.originSet ? d : null;
   const deadline = origin ? D.revealDeadline(origin) : null;
-  // A median block time lags the clock by about a minute: wait a little past the deadline.
-  if (both || (deadline !== null && now > deadline + 120)) {
+  // `since` is judged by the median time of the last 37 blocks, a few minutes behind the clock.
+  if (both || (deadline !== null && now > deadline + 300)) {
     const w = D.winner(d);
     const tx = await chain.resolve(dc);
     await tx.completeInputsByCapacity(signer);
     await send(signer, tx, `settle match ${label} (${w === null ? "tie / nobody revealed" : `side ${"AB"[w]} wins`}${both ? "" : ", by the deadline"})`);
   } else {
-    console.log(`match ${label} waits${deadline ? ` until ${new Date((deadline + 120) * 1000).toISOString()}` : ""}`);
+    console.log(`match ${label} waits${deadline ? ` until ${new Date((deadline + 300) * 1000).toISOString()}` : ""}`);
   }
 }
 process.exit(0);

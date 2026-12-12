@@ -10,6 +10,7 @@ const D = duel.D;
 const tokenName = (t: number, zh: boolean) => (t === 6 ? (zh ? "灰烬碎片" : "Ash shard") : PAGES[t].name[zh ? "zh" : "en"]);
 const stakeText = (t: number, n: bigint, zh: boolean) => `${n} × ${tokenName(t, zh)}`;
 const cards = (l: number[], zh: boolean) => (l.length ? l.map((c) => `L${c + 1}`).join(" ") : zh ? "不带卡" : "no cards");
+const MEDIAN_LAG = 300;
 const WINDOWS = [
   { secs: 900, zh: "15 分钟", en: "15 min" },
   { secs: 3600, zh: "1 小时", en: "1 hour" },
@@ -215,8 +216,10 @@ function MatchRow({ dc, me, zh, now, hasTape }: { dc: duel.DuelCell; me: string;
   }
   const mineE = d.entries[side];
   const theirs = d.entries[other];
-  const commitLeft = d.originSet ? D.commitDeadline(d) - now : null;
-  const revealLeft = d.originSet ? D.revealDeadline(d) - now : null;
+  // CKB judges a `since` time by the median of the last 37 blocks, a few minutes
+  // behind the clock: offer Close and Settle only once that has passed too.
+  const commitLeft = d.originSet ? D.commitDeadline(d) + MEDIAN_LAG - now : null;
+  const revealLeft = d.originSet ? D.revealDeadline(d) + MEDIAN_LAG - now : null;
   const entryText = (e: duel.D.Entry) =>
     e.revealed
       ? `${e.status === 0 ? (zh ? "通关" : "cleared") : e.status === 1 ? (zh ? "熄灭" : "extinguished") : zh ? "放弃" : "conceded"} · ${e.settlement} · ${e.embers}E`

@@ -1,0 +1,78 @@
+{
+ "date": "2026-12-12",
+ "duel": {
+  "codeHash": "0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5",
+  "hashType": "data2",
+  "cellDep": {
+   "txHash": "0x412b0fd2ba4a6ea5cd89d9c1d0837b0b1000447d739b6b904406fa3131a74792",
+   "index": 0,
+   "depType": "code"
+  },
+  "size": 60344,
+  "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+  "deployedAt": "2026-12-12T04:28:55.849Z"
+ },
+ "about": "Every way a duel ends, each settled on testnet with the game's transaction builders (game/src/chain/duelTx.ts).",
+ "paths": [
+  {
+   "path": "A wins (both revealed)",
+   "tx": "0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d",
+   "record": "chain-duel-e2e.json",
+   "link": "https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d"
+  },
+  {
+   "path": "B wins (both revealed)",
+   "tx": "0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14",
+   "link": "https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14"
+  },
+  {
+   "path": "tie, each stake back (script)",
+   "tx": "0xca79a67c971f035c07eb4a54c2b9dd3ccf38eb4bee9dee92dcf6fddb2da8701a",
+   "link": "https://testnet.explorer.nervos.org/transaction/0xca79a67c971f035c07eb4a54c2b9dd3ccf38eb4bee9dee92dcf6fddb2da8701a"
+  },
+  {
+   "path": "tie, each stake back (browser, Duels screen)",
+   "tx": "0xf39f38c81e7d8182e76a85cd24a4651035a58924999672739945c728473de0c7",
+   "record": "chain-duel-browser-e2e.json",
+   "link": "https://testnet.explorer.nervos.org/transaction/0xf39f38c81e7d8182e76a85cd24a4651035a58924999672739945c728473de0c7"
+  },
+  {
+   "path": "win by default: only A revealed, settled after the reveal window",
+   "tx": "0xcd9fdbdc9db5d7aad2102ab0819614d43c01ff90ab568be150f6c4c8c3711a99",
+   "link": "https://testnet.explorer.nervos.org/transaction/0xcd9fdbdc9db5d7aad2102ab0819614d43c01ff90ab568be150f6c4c8c3711a99"
+  },
+  {
+   "path": "win by default (second match)",
+   "tx": "0x5b579155bac0933ffe83fa2191fdde182ee90586add347e662bf334d05484b09",
+   "link": "https://testnet.explorer.nervos.org/transaction/0x5b579155bac0933ffe83fa2191fdde182ee90586add347e662bf334d05484b09"
+  },
+  {
+   "path": "withdraw an open offer",
+   "tx": "0x3095a168bedea6fb16a458036ec9a8794e0fdf317a08f4fdce956b0842604cc1",
+   "link": "https://testnet.explorer.nervos.org/transaction/0x3095a168bedea6fb16a458036ec9a8794e0fdf317a08f4fdce956b0842604cc1"
+  },
+  {
+   "path": "withdraw an open offer",
+   "tx": "0xd2359aaf0fdaa7ed917c7ab33ed1f66dea52a1517f01dc24017474d63268dc3e",
+   "link": "https://testnet.explorer.nervos.org/transaction/0xd2359aaf0fdaa7ed917c7ab33ed1f66dea52a1517f01dc24017474d63268dc3e"
+  }
+ ],
+ "refused": [
+  {
+   "what": "B commits in A's place",
+   "code": 63
+  },
+  {
+   "what": "B reveals A's tape as its own",
+   "code": 71
+  },
+  {
+   "what": "a resolution paying the loser",
+   "code": 73
+  },
+  {
+   "what": "settling before the median block time passes the deadline",
+   "error": "Immature (since)"
+  }
+ ]
+}

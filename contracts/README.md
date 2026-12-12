@@ -175,6 +175,7 @@ Build notes: CKB-VM has no atomic instructions, so the scripts read molecule dat
 
 ## Not yet
 
+- `since` is judged by the median time of the last 37 blocks, a few minutes behind the clock: a deadline can be acted on about 5 minutes after it passes (the page waits that long).
 - A deadline is enforced when someone acts on it: a player can still commit late if nobody has closed the commit window. Close it at the deadline to stop that.
 - The stake cells' CKB goes to the winner with the tokens (about 170 CKB per stake). Paying only the tokens would make the winner fund a new cell for the loser's tokens.
 - The seed of a solo run can be searched offline before closing. A duel gives both players the same seed and the same time, so the search is fair there.
