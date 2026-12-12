@@ -12,7 +12,7 @@
 ## 选择范围
 
 - **只部署网站：** 使用测试网上已有的脚本：跳过第 3–4 步，`contracts/deployments/testnet.json` 保持不变。不需要 CKB。
-- **全部部署（默认）：** 部署自己的一套脚本，给自己的赞助池注资，再发布连接这套脚本的网站。约需 125,000 测试网 CKB，可以从水龙头免费领取（第 2 步）。
+- **全部部署（默认）：** 部署自己的一套脚本，给自己的赞助池注资，再发布连接这套脚本的网站。约需 190,000 测试网 CKB，可以从水龙头免费领取（第 2 步）。
 
 除非用户只要网站，否则做全部部署。
 
@@ -49,7 +49,7 @@ git clone https://github.com/Akane-CN/embers && cd embers
 构建三个脚本（每个 `.cargo/config.toml` 都已把 C 编译器指向 clang）：
 
 ```bash
-for s in embers-run embers-mint embers-sponsor; do (cd contracts/$s && cargo build --release) || break; done
+for s in embers-run embers-mint embers-sponsor embers-duel; do (cd contracts/$s && cargo build --release) || break; done
 ```
 
 在 CKB-VM 里跑脚本测试：
@@ -91,7 +91,7 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/address.mts
 
 ```bash
 ADDR=$(NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/address.mts | awk '/^address/{print $2}')
-for i in $(seq 1 13); do curl -s -X POST https://faucet-api.nervos.org/claim_events -H 'content-type: application/json' --data "{\"claim_event\":{\"address_hash\":\"$ADDR\",\"amount\":\"10000\"}}" >/dev/null; done
+for i in $(seq 1 19); do curl -s -X POST https://faucet-api.nervos.org/claim_events -H 'content-type: application/json' --data "{\"claim_event\":{\"address_hash\":\"$ADDR\",\"amount\":\"10000\"}}" >/dev/null; done
 ```
 
 查看剩余额度：
@@ -100,7 +100,7 @@ for i in $(seq 1 13); do curl -s -X POST https://faucet-api.nervos.org/claim_eve
 curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
 ```
 
-**检查：** 余额达到约 125,000 CKB。领取通常几分钟内到账。
+**检查：** 余额达到约 190,000 CKB。领取通常几分钟内到账。
 
 CKB 的用途：
 
@@ -109,8 +109,9 @@ CKB 的用途：
 | `embers-run` 和 `embers-mint` 的代码 Cell | 约 72,600 |
 | 7 个铸币 Cell | 约 750 |
 | `embers-sponsor` 的代码 Cell | 约 17,700 |
+| `embers-duel` 的代码 Cell | 约 60,500 |
 | 赞助池（默认 3 × 10,000） | 30,000 |
-| 端到端测试 | 约 2,000 |
+| 端到端测试（单人局和一场对决） | 约 3,000 |
 
 代码 Cell 每字节占 1 CKB。想少花一些，第 3 步给池子注资时用小一点的数额。
 
@@ -128,12 +129,18 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy.mts
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 3 10000
 ```
 
-两个脚本都会等交易上链，并写入 `contracts/deployments/testnet.json`，游戏就是按这个文件构建的。被替换的旧记录保存在 `previous` 下。
+部署 `embers-duel`（同种子押卡对决）：
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-duel.mts
+```
+
+这些脚本都会等交易上链，并写入 `contracts/deployments/testnet.json`，游戏就是按这个文件构建的。被替换的旧记录保存在 `previous` 下。
 
 脚本按二进制的 data hash 引用，而不是 type id。如果你构建出的二进制与原版字节完全相同，code hash 就和原版一样：你的代码 Cell 只是多出来的副本，你的铸币 Cell 铸的也是同一批代币。这是预期行为，因为脚本里没有任何私钥。换一套工具链构建，hash 会不同，代币也就各自独立。赞助池则总是你自己的：池子的 args 里带着你的 lock hash。
 
 **检查：**
-- `contracts/deployments/testnet.json` 里有 `run`、`mint`、`tokens`（7 项）和 `sponsor`；
+- `contracts/deployments/testnet.json` 里有 `run`、`mint`、`tokens`（7 项）、`sponsor` 和 `duel`；
 - 脚本打印的每个交易链接，在 https://testnet.explorer.nervos.org 上都显示已上链（committed）。
 
 ## 4. 链上验证（仅全部部署）
@@ -149,6 +156,14 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/e2e.mts
 **检查：**
 - 脚本最后打印代币余额；
 - `reports/chain-e2e.json` 里列出了开局、结束、领奖交易。
+
+然后用游戏自己的交易构建代码在两个钱包之间打一场完整的对决。需要第二把私钥，约 1,500 CKB：用 `scripts/chain/new-key.mts` 生成，再从水龙头领一次。脚本会从第一个钱包转给第二个钱包它要押的灰烬碎片（上面的单人局会赢到一些）：
+
+```bash
+DUEL_B_KEY_FILE=~/.embers/testnet-b.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/duel-e2e.mts
+```
+
+节点必须拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。记录在 `reports/chain-duel-e2e.json`。
 
 可选：检查 JoyID lock 是否接受游戏的交易结构。脚本像 JoyID 原生密钥那样用 P-256 密钥签名：
 
@@ -209,6 +224,12 @@ npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
 
 ```bash
 (cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key node tests/e2e/newcomer.cjs)
+```
+
+一场对决，两个钱包各开一个页面：发起、接受、各打一局、承诺、揭示、结算（第二个钱包需要一些灰烬碎片，第 4 步的对决脚本会转给它）：
+
+```bash
+(cd game && DUEL_URL=http://localhost:4174/ KEY_A=$TESTNET_KEY_FILE KEY_B=~/.embers/testnet-b.key node tests/e2e/duel-ui.cjs)
 ```
 
 JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。`tests/e2e/joyid-canary.cjs` 检查到这道门为止的所有环节。

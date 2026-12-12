@@ -32,6 +32,7 @@ npm run dev
 | 双语文字 | `src/i18n.ts`、`src/content.ts` |
 | 操作的处理、存档、回放 | `src/game.ts` |
 | 链上交易，以及模拟链 | `src/chain/chain.ts`、`src/chain/mock.ts` |
+| 押卡对决：页面、流程、交易、Cell 数据 | `src/ui/DuelScreen.tsx`、`src/chain/duel.ts`（模拟链上有一个模拟对手）、`src/chain/duelTx.ts`、`src/chain/duelCodec.ts` |
 | 美术 | `../art/tools/`（用代码绘制），之后运行 `npm run sync` |
 
 在浏览器控制台里，`embers.store.getState()` 可以看到整个界面状态，`embers.game` 提供各种操作，例如 `embers.game.act([3])` 是燃烧。在设置里把动画速度调到 ×4，一局很快就能打完。

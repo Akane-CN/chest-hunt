@@ -2,8 +2,9 @@ import { create } from "zustand";
 import type { Lang } from "./content";
 import type { Preview, State } from "./engine";
 import type { Account, CellRef } from "./chain/chain";
+import type { DuelCell } from "./chain/duelTx";
 
-export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings";
+export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings" | "duel";
 
 export type Profile = {
   lang: Lang;
@@ -29,6 +30,9 @@ export type Commission = { card: number };
 
 export type Payout = { kind: "card"; card: number; tier: "full" | "lower" } | { kind: "shards"; n: number } | { kind: "none" };
 
+/** A duel run: which match (the accepting transaction) and which side. */
+export type DuelRun = { id: string; side: 0 | 1 };
+
 /** A run opened on chain: its seed source and its run cell data. */
 export type ChainRun = { openTx: string; blockHash: string; runData: string };
 
@@ -52,6 +56,7 @@ export type TapeRecord = {
   commission: Commission | null;
   payout: Payout | null;
   chain?: ChainRecord;
+  duel?: DuelRun;
 };
 
 export type RunMeta = {
@@ -61,6 +66,7 @@ export type RunMeta = {
   actionsTotal?: number;
   actionIndex?: number;
   chain?: ChainRun;
+  duel?: DuelRun;
 };
 
 export type Tooltip = { x: number; y: number; top?: number; title: string; body?: string; color?: string } | null;
@@ -94,6 +100,8 @@ type Store = {
   wallet: Account | null;
   walletLoading: boolean;
   op: ChainOp | null;
+  duels: DuelCell[] | null;
+  duelsLoading: boolean;
   set: (p: Partial<Store>) => void;
   setProfile: (p: Partial<Profile>) => void;
   go: (screen: Screen) => void;
@@ -123,6 +131,8 @@ export const useStore = create<Store>((set, get) => ({
   wallet: null,
   walletLoading: false,
   op: null,
+  duels: null,
+  duelsLoading: false,
   set: (p) => set(p),
   setProfile: (p) => set({ profile: { ...get().profile, ...p } }),
   go: (screen) => set({ prev: get().screen, screen, tooltip: null, modal: null }),

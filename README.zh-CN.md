@@ -20,6 +20,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **种子由链决定。** 开局时创建一个对局 Cell，种子 = 提交它的区块哈希 + 它的 out point，所以谁都没法挑选牌序，游戏方也不行。委托（无债通关能拿到的卡）也由同一个种子抽出。
 - **结果靠重放，而不是靠信任。** 结束一局时，磁带（约 200 字节）放进 witness。脚本先检查磁带属于这个对局 Cell，再重放每一个操作，结果 Cell 必须与重放结果逐字节一致才被接受。一整局约 100 万 cycles。
 - **卡牌是谁都印不出来的代币。** 每种账本卡和灰烬碎片都是 xUDT 代币，唯一的铸币方是 `embers-mint`。这是一个 lock，任何人不用签名就能动用它，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量，并且只能发给对应的玩家。开局时也只能带钱包里真正持有的卡。
+- **押卡对决。** 用 `embers-duel`，两位玩家可以在同一个种子上押账本卡。双方先提交磁带的哈希，再揭示；脚本重放两盘磁带，赢家拿走双方押注。没看到的磁带抄不了，种子也改不了。
 - **新玩家不需要 CKB。** 任何页面都能用 `embers-sponsor` 把赞助方的一个池子 Cell 变成一个 claim cell，付给新玩家 1,000 测试网 CKB。这个 claim cell 是 fiber-claim-cell 的 async-claim-lock：只能付给玩家，过期后只能退回赞助方，手续费从自身扣。全程不需要签名，没人领也不会丢。
 - **没有服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。
 
@@ -30,6 +31,8 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 3. 点**链上开局**，签名一次。出块后用该区块的种子开局，委托随即显示。
 4. 开始玩：选牌后**出牌**或**弃牌**；花余烬**燃烧**加倍率；每两场之间去午夜拍卖买东西。设置 → 动画速度 ×4 可以加快节奏；**菜单 → 放弃本局**会立即结束。
 5. 在结算页点**记上链并领取**，签名两次。脚本重放你的磁带，铸币 lock 铸出奖励；每一步都附测试网浏览器链接。
+
+**押卡对决：** 标题页 → **押卡对决**。押上自己的卡（并写明要对方押什么），或者接受别人的挑战；和对手打同一个种子，然后**提交承诺**、**揭示**、领取。
 
 没有钱包？**离线练习**是同一个游戏，只是不联网。**磁带记录**可以回放并验证任何已完成的一局。
 
@@ -43,6 +46,7 @@ flowchart LR
   D --> E["领奖<br/>销毁结果 → embers-mint 铸出<br/>卡牌或碎片"]
   G["赞助池<br/>embers-sponsor"] -- "claim cell，无需签名" --> H["新玩家的钱包"]
   H --> A
+  E -- "赢到的卡" --> F["押卡对决 · embers-duel<br/>押卡、同一个种子<br/>承诺 → 揭示（链上重放）→ 赢家拿走双方押注"]
 ```
 
 ## 测试网部署
@@ -52,6 +56,7 @@ flowchart LR
 | `embers-run`（type） | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
 | `embers-mint`（lock） | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
 | `embers-sponsor`（lock） | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a` | 17,592 B |
+| `embers-duel`（type 和 lock） | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | 60,344 B |
 
 cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.json](contracts/deployments/testnet.json)。证据（都可在测试网浏览器查看）：
 
@@ -59,18 +64,19 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | --- | --- |
 | 一局通关，铸出它的 L1 卡；下一局带着这张 L1 开局 | [开局](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [结束](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [领奖](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [带 L1 开局](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
 | 0 CKB 的钱包：领赞助，再打一局拿奖励 | [赞助](https://testnet.explorer.nervos.org/transaction/0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778) · [领进钱包](https://testnet.explorer.nervos.org/transaction/0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f) · [奖励](https://testnet.explorer.nervos.org/transaction/0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9) |
+| 一场对决：A 押一张 L2，B 押 2 枚碎片，打同一个种子；脚本重放双方揭示的磁带，赢家拿走两份押注 | [发起](https://testnet.explorer.nervos.org/transaction/0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de) · [接受](https://testnet.explorer.nervos.org/transaction/0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92) · [A 揭示](https://testnet.explorer.nervos.org/transaction/0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c) · [B 揭示](https://testnet.explorer.nervos.org/transaction/0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f) · [结算](https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d) · [另一场 B 赢的](https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14) |
 | JoyID lock 接受游戏的交易结构（签名在 witness 0，磁带在 witness 1） | [结束](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
-节点也按预期拒绝了：伪造的结果（脚本错误码 14）、超额铸币（35）、带着不持有的卡开局（16）。记录见 [reports/](reports/)。
+节点也按预期拒绝了：伪造的结果（脚本错误码 14）、超额铸币（35）、带着不持有的卡开局（16）、冒名替对方承诺（63）、抄袭的磁带（71）、把押注付给输家的结算（73）。记录见 [reports/](reports/)。
 
 ## 测试
 
 | 测试 | 数量 | 内容 |
 | --- | --- | --- |
-| 规则引擎（`engine/`） | 16 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率 |
-| CKB-VM 中的脚本（`contracts/tests`） | 18 | 开局、结束、领奖、赞助各种被接受和被拒绝的情形，使用真实的 xUDT 和 claim lock 二进制 |
-| 游戏（`game/`） | 6 | 通过 WebAssembly 接口完整打局，每盘磁带都验证通过 |
-| 浏览器，测试网 | 3 个脚本 | 两位玩家的对局；一位 0 CKB 的新玩家；JoyID 弹窗测到被拦截为止 |
+| 规则引擎（`engine/`） | 19 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率、对决布局与胜负 |
+| CKB-VM 中的脚本（`contracts/tests`） | 27 | 开局、结束、领奖、赞助、对决各种被接受和被拒绝的情形，使用真实的 xUDT 和 claim lock 二进制 |
+| 游戏（`game/`） | 10 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负 |
+| 浏览器，测试网 | 4 个脚本 | 两位玩家的对局；一位 0 CKB 的新玩家；两个钱包之间的对决；JoyID 弹窗测到被拦截为止 |
 
 数值平衡靠成千上万局模拟调出（`engine/crates/embers-sim`）：能力合格的机器人不带账本卡约 52% 通关，带三张约 78%，见 [RULES §15](docs/RULES.zh-CN.md)。
 
@@ -93,7 +99,7 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 ## 限制
 
 - **只在测试网。** 赞助池没有每人限额；测试网上没问题，上主网需要加。
-- **种子可以被搜索。** 玩家可以在结束前离线反复重放同一局的公开种子：结果仍然完全由磁带决定，但可以找到最优打法。计划用同种子对决和时间限制来应对。
+- **单人局的种子可以被搜索。** 玩家可以在结束前离线反复重放单人局的公开种子：结果仍然完全由磁带决定，但可以找到最优打法。对决里双方同一个种子、同样的时间，搜索是公平的。
 - **JoyID 弹窗需要人工测试。** 它会拒绝自动化（虚拟）passkey。链上的 JoyID lock 已自动测试，并接受游戏的交易。
 - **卡面美术只有英文。** 卡名和说明在悬停提示里有中文，游戏其他部分都是中英双语。
 

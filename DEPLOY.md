@@ -12,7 +12,7 @@ Work through the steps in order. Each step says how to check it before you go on
 ## Pick the scope
 
 - **Site only.** Use the scripts already on testnet: skip steps 3–4 and keep `contracts/deployments/testnet.json` as it is. No CKB is needed.
-- **Everything (default).** Deploy your own copies of the scripts and fund your own sponsor pool, then publish the site against them. Needs about 125,000 testnet CKB, which is free from the faucet (step 2).
+- **Everything (default).** Deploy your own copies of the scripts and fund your own sponsor pool, then publish the site against them. Needs about 190,000 testnet CKB, which is free from the faucet (step 2).
 
 Do the full deployment unless your user asked for site only.
 
@@ -49,7 +49,7 @@ Build and test the rules engine:
 Build the three scripts. Every `.cargo/config.toml` already points the C compiler at clang:
 
 ```bash
-for s in embers-run embers-mint embers-sponsor; do (cd contracts/$s && cargo build --release) || break; done
+for s in embers-run embers-mint embers-sponsor embers-duel; do (cd contracts/$s && cargo build --release) || break; done
 ```
 
 Run the script tests in CKB-VM:
@@ -91,7 +91,7 @@ Fund the address from the public testnet faucet. It gives 10,000 CKB per claim, 
 
 ```bash
 ADDR=$(NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/address.mts | awk '/^address/{print $2}')
-for i in $(seq 1 13); do curl -s -X POST https://faucet-api.nervos.org/claim_events -H 'content-type: application/json' --data "{\"claim_event\":{\"address_hash\":\"$ADDR\",\"amount\":\"10000\"}}" >/dev/null; done
+for i in $(seq 1 19); do curl -s -X POST https://faucet-api.nervos.org/claim_events -H 'content-type: application/json' --data "{\"claim_event\":{\"address_hash\":\"$ADDR\",\"amount\":\"10000\"}}" >/dev/null; done
 ```
 
 Check the remaining allowance:
@@ -100,7 +100,7 @@ Check the remaining allowance:
 curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
 ```
 
-**Check:** the balance reaches about 125,000 CKB. Claims arrive within a few minutes.
+**Check:** the balance reaches about 190,000 CKB. Claims arrive within a few minutes.
 
 What the CKB pays for:
 
@@ -109,8 +109,9 @@ What the CKB pays for:
 | Code cells for `embers-run` and `embers-mint` | about 72,600 |
 | 7 mint cells | about 750 |
 | Code cell for `embers-sponsor` | about 17,700 |
+| Code cell for `embers-duel` | about 60,500 |
 | Sponsor pools (default: 3 × 10,000) | 30,000 |
-| End-to-end test | about 2,000 |
+| End-to-end tests (runs and a duel) | about 3,000 |
 
 Code cells cost one CKB per byte. To spend less, fund smaller pools in step 3.
 
@@ -128,12 +129,18 @@ Deploy `embers-sponsor` and fund the pool cells. The arguments are the number of
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 3 10000
 ```
 
-Both scripts wait until their transactions commit, and write `contracts/deployments/testnet.json`. The game is built against that file. The record it replaces is kept under `previous`.
+Deploy `embers-duel` (same-seed duels with staked cards):
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-duel.mts
+```
+
+The scripts wait until their transactions commit, and write `contracts/deployments/testnet.json`. The game is built against that file. The record it replaces is kept under `previous`.
 
 Scripts are referenced by the data hash of the binary, not by type id. If your build is byte-identical to the original, your code hashes equal the original ones: your code cells are extra copies, and your mint cells mint the same tokens. That is expected, because the scripts hold no keys. A different toolchain gives different hashes and separate tokens. The sponsor pool is always yours: its args carry your lock hash.
 
 **Check:**
-- `contracts/deployments/testnet.json` has `run`, `mint`, `tokens` (7 entries) and `sponsor`.
+- `contracts/deployments/testnet.json` has `run`, `mint`, `tokens` (7 entries), `sponsor` and `duel`.
 - Every transaction link the scripts printed shows "committed" on https://testnet.explorer.nervos.org.
 
 ## 4. Verify on chain (full deployment only)
@@ -149,6 +156,14 @@ The node must refuse three bad transactions along the way: a forged result (scri
 **Check:**
 - The script ends with token balances.
 - `reports/chain-e2e.json` lists the open, close and claim transactions.
+
+Then play a whole duel between two wallets with the game's own transaction builders. It needs a second key with about 1,500 CKB: make one with `scripts/chain/new-key.mts` and fund it from the faucet (one claim). The script gives the second wallet the Ash shards it stakes, from the first wallet (the first run above earns some):
+
+```bash
+DUEL_B_KEY_FILE=~/.embers/testnet-b.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/duel-e2e.mts
+```
+
+The node must refuse a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73). The record is `reports/chain-duel-e2e.json`.
 
 Optional: check that the JoyID lock accepts the game's transaction layout. The script signs with a P-256 key, as a JoyID native key does:
 
@@ -209,6 +224,12 @@ npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
 
 ```bash
 (cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key node tests/e2e/newcomer.cjs)
+```
+
+A duel, one page per wallet: offer, accept, both play, commit, reveal, settle (the second wallet needs a few Ash shards; the duel script in step 4 gives it some):
+
+```bash
+(cd game && DUEL_URL=http://localhost:4174/ KEY_A=$TESTNET_KEY_FILE KEY_B=~/.embers/testnet-b.key node tests/e2e/duel-ui.cjs)
 ```
 
 The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that gate.

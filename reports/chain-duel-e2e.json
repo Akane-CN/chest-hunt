@@ -1,0 +1,139 @@
+{
+ "date": "2026-12-12T04:37:14.441Z",
+ "duel": {
+  "codeHash": "0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5",
+  "hashType": "data2",
+  "cellDep": {
+   "txHash": "0x412b0fd2ba4a6ea5cd89d9c1d0837b0b1000447d739b6b904406fa3131a74792",
+   "index": 0,
+   "depType": "code"
+  },
+  "size": 60344,
+  "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+  "deployedAt": "2026-12-12T04:28:55.849Z"
+ },
+ "steps": [
+  {
+   "step": "offer (A)",
+   "tx": "0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de",
+   "block": "23359221"
+  },
+  {
+   "step": "accept (B)",
+   "tx": "0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92",
+   "block": "23359225"
+  },
+  {
+   "step": "commit (A)",
+   "tx": "0x930e3176d9934d1cb22434035957307ca4ec4f2d27c5cb564c70660713719dc5",
+   "block": "23359231"
+  },
+  {
+   "step": "commit (B)",
+   "tx": "0xb0dc77916e2f827a3c46018fd0b4442aee58c22ec4459dcecd37b3b7a6809d66",
+   "block": "23359235"
+  },
+  {
+   "step": "reveal (A)",
+   "tx": "0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c",
+   "block": "23359238"
+  },
+  {
+   "step": "reveal (B)",
+   "tx": "0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f",
+   "block": "23359241"
+  },
+  {
+   "step": "resolve (A)",
+   "tx": "0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d",
+   "block": "23359245"
+  }
+ ],
+ "refused": [
+  {
+   "label": "B commits in A's place",
+   "code": 63
+  },
+  {
+   "label": "B reveals A's tape",
+   "code": 71
+  },
+  {
+   "label": "resolve paying the loser",
+   "code": 73
+  }
+ ],
+ "balances before": {
+  "A": {
+   "ckb": "1393.68804192",
+   "tokens": [
+    "1",
+    "1",
+    "0",
+    "0",
+    "0",
+    "0",
+    "8"
+   ]
+  },
+  "B": {
+   "ckb": "838.99988523",
+   "tokens": [
+    "0",
+    "1",
+    "0",
+    "0",
+    "0",
+    "0",
+    "4"
+   ]
+  }
+ },
+ "played": [
+  {
+   "status": "cleared",
+   "fights_passed": 9,
+   "embers": 28,
+   "debt": 0,
+   "total_settlement": 29132,
+   "state_hash": "367a7e298e23f5590c1ccf9a14724a548f9f0fa96956d9bcb1adbf581fe53f66",
+   "tapeBytes": 188
+  },
+  {
+   "status": "cleared",
+   "fights_passed": 9,
+   "embers": 19,
+   "debt": 0,
+   "total_settlement": 23693,
+   "state_hash": "6dae2b59dc6e4d134337d65374cb75935146d07ded14fbdb6ccb3f70467c7e96",
+   "tapeBytes": 183
+  }
+ ],
+ "winner": "A",
+ "balances after": {
+  "A": {
+   "ckb": "1565.68799334",
+   "tokens": [
+    "1",
+    "1",
+    "0",
+    "0",
+    "0",
+    "0",
+    "10"
+   ]
+  },
+  "B": {
+   "ckb": "654.99984846",
+   "tokens": [
+    "0",
+    "1",
+    "0",
+    "0",
+    "0",
+    "0",
+    "2"
+   ]
+  }
+ }
+}

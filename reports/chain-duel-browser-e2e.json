@@ -1,0 +1,125 @@
+{
+ "mode": "testnet",
+ "steps": [
+  {
+   "player": "A",
+   "step": "offer",
+   "steps": [
+    "done:\u6784\u5efa\u4ea4\u6613",
+    "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+    "done:\u53d1\u9001\u5230\u7f51\u7edc",
+    "done:\u7b49\u5f85\u51fa\u5757 0x206a15c94ae07d0223b41253a10cd4c141509770e10547620d4bc9b4f79731ea"
+   ]
+  },
+  {
+   "player": "B",
+   "step": "played",
+   "result": {
+    "status": "cleared",
+    "fights": 9,
+    "settlement": 22035,
+    "embers": 18,
+    "duel": {
+     "id": "0x3768dadb3e76502c93e0737b490a7c7ae3623f8144c0eaa301d14770ef00a0ed",
+     "side": 1
+    }
+   }
+  },
+  {
+   "player": "B",
+   "step": "commit",
+   "steps": [
+    "done:\u6784\u5efa\u4ea4\u6613",
+    "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+    "done:\u53d1\u9001\u5230\u7f51\u7edc",
+    "done:\u7b49\u5f85\u51fa\u5757 0x2ecc69e4549ee3610bb051058dfac71a0f7cddcd9fa700b5f36d387e7738c30e"
+   ]
+  },
+  {
+   "player": "A",
+   "step": "played",
+   "result": {
+    "status": "cleared",
+    "fights": 9,
+    "settlement": 22035,
+    "embers": 18,
+    "duel": {
+     "id": "0x3768dadb3e76502c93e0737b490a7c7ae3623f8144c0eaa301d14770ef00a0ed",
+     "side": 0
+    }
+   }
+  },
+  {
+   "player": "A",
+   "step": "commit",
+   "steps": [
+    "done:\u6784\u5efa\u4ea4\u6613",
+    "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+    "done:\u53d1\u9001\u5230\u7f51\u7edc",
+    "done:\u7b49\u5f85\u51fa\u5757 0xc3879bfc568452eccb58b8054c3775381abac2c8e89ec01bf242df04f2e4abc7"
+   ]
+  },
+  {
+   "player": "A",
+   "step": "reveal",
+   "steps": [
+    "done:\u6784\u5efa\u4ea4\u6613",
+    "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+    "done:\u53d1\u9001\u5230\u7f51\u7edc",
+    "done:\u7b49\u5f85\u51fa\u5757 0xfd52147ae4c8ceede32980f169eec0f54c549ea4d10646515f5567362d379c1c"
+   ]
+  },
+  {
+   "player": "B",
+   "step": "reveal",
+   "steps": [
+    "done:\u6784\u5efa\u4ea4\u6613",
+    "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+    "done:\u53d1\u9001\u5230\u7f51\u7edc",
+    "done:\u7b49\u5f85\u51fa\u5757 0xb9b8ebf4141d2cc0c3509f45806ab27ce40d866b7387598d5672c5eb49886ec1"
+   ]
+  },
+  {
+   "player": "A",
+   "step": "resolve",
+   "steps": [
+    "done:\u6784\u5efa\u4ea4\u6613",
+    "done:\u5728\u94b1\u5305\u4e2d\u7b7e\u540d",
+    "done:\u53d1\u9001\u5230\u7f51\u7edc",
+    "done:\u7b49\u5f85\u51fa\u5757 0xf39f38c81e7d8182e76a85cd24a4651035a58924999672739945c728473de0c7"
+   ]
+  }
+ ],
+ "winner": "tie",
+ "bLockHash": "0x10f241e4aade839609022343e5cbdb105f753622dbf9e5cf7a3cc0451a04c196",
+ "wallet A": {
+  "lockHash": "0xc0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c",
+  "ckb": "1001768779034",
+  "tokens": [
+   "1",
+   "1",
+   "0",
+   "0",
+   "0",
+   "0",
+   "3"
+  ]
+ },
+ "errors A": [],
+ "wallet B": {
+  "lockHash": "0x10f241e4aade839609022343e5cbdb105f753622dbf9e5cf7a3cc0451a04c196",
+  "ckb": "950499971872",
+  "tokens": [
+   "0",
+   "1",
+   "0",
+   "0",
+   "0",
+   "0",
+   "3"
+  ]
+ },
+ "errors B": [],
+ "errorsA": [],
+ "note": "Browser end-to-end on testnet, two wallets, through the Duels screen. B accepted an earlier open offer from A (no cards on either side), so both bots played the same seed identically: a tie, settled by returning each stake."
+}

@@ -17,21 +17,21 @@ const MINT_BIN: &str = "../embers-mint/target/riscv64imac-unknown-none-elf/relea
 const XUDT_BIN: &str = "deps/xudt_rce";
 const DATA1: u8 = 2;
 
-struct Env {
-    ctx: Context,
-    run_type: Script,
-    run_code_hash: [u8; 32],
-    config: TokenConfig,
+pub(crate) struct Env {
+    pub(crate) ctx: Context,
+    pub(crate) run_type: Script,
+    pub(crate) run_code_hash: [u8; 32],
+    pub(crate) config: TokenConfig,
     mint_op: OutPoint,
     xudt_op: OutPoint,
     lock_op: OutPoint,
 }
 
-fn read(path: &str) -> Bytes {
+pub(crate) fn read(path: &str) -> Bytes {
     std::fs::read(path).unwrap_or_else(|_| panic!("missing {path}: build the scripts first")).into()
 }
 
-fn env() -> Env {
+pub(crate) fn env() -> Env {
     let mut ctx = Context::default();
     let (run_bin, mint_bin, xudt_bin) = (read(RUN_BIN), read(MINT_BIN), read(XUDT_BIN));
     let config = TokenConfig { mint_code_hash: blake2b_256(&mint_bin), xudt_code_hash: blake2b_256(&xudt_bin), xudt_hash_type: DATA1 };
@@ -46,7 +46,7 @@ fn env() -> Env {
 
 impl Env {
     /// A player's lock: always-success, told apart by its args.
-    fn player(&mut self, n: u8) -> Script {
+    pub(crate) fn player(&mut self, n: u8) -> Script {
         self.ctx.build_script(&self.lock_op, vec![n].into()).unwrap()
     }
 
@@ -55,31 +55,31 @@ impl Env {
         self.ctx.build_script_with_hash_type(&self.mint_op, ScriptHashType::Data2, args.into()).unwrap()
     }
 
-    fn token_type(&mut self, token: u8) -> Script {
+    pub(crate) fn token_type(&mut self, token: u8) -> Script {
         let owner = self.mint_lock(token).calc_script_hash();
         self.ctx.build_script_with_hash_type(&self.xudt_op, ScriptHashType::Data1, owner.as_bytes()).unwrap()
     }
 
-    fn cell(&self, cap: u64, lock: &Script, ty: Option<&Script>) -> CellOutput {
+    pub(crate) fn cell(&self, cap: u64, lock: &Script, ty: Option<&Script>) -> CellOutput {
         CellOutput::new_builder().capacity(cap).lock(lock.clone()).type_(ty.cloned()).build()
     }
 
-    fn create(&mut self, cap: u64, lock: &Script, ty: Option<&Script>, data: Vec<u8>) -> OutPoint {
+    pub(crate) fn create(&mut self, cap: u64, lock: &Script, ty: Option<&Script>, data: Vec<u8>) -> OutPoint {
         let out = self.cell(cap, lock, ty);
         self.ctx.create_cell(out, data.into())
     }
 
-    fn token_cell(&mut self, owner: &Script, token: u8, amount: u128) -> OutPoint {
+    pub(crate) fn token_cell(&mut self, owner: &Script, token: u8, amount: u128) -> OutPoint {
         let ty = self.token_type(token);
         self.create(200_0000_0000, owner, Some(&ty), amount.to_le_bytes().to_vec())
     }
 }
 
-fn hash32(b: &[u8]) -> [u8; 32] {
+pub(crate) fn hash32(b: &[u8]) -> [u8; 32] {
     b.try_into().unwrap()
 }
 
-fn bytes36(b: &[u8]) -> [u8; 36] {
+pub(crate) fn bytes36(b: &[u8]) -> [u8; 36] {
     b.try_into().unwrap()
 }
 
@@ -87,7 +87,7 @@ fn run_cell(player: &Script, loadout: &[u8]) -> RunCell {
     RunCell { rules_version: RULES_VERSION, player_lock_hash: hash32(player.calc_script_hash().as_slice()), loadout: loadout.to_vec() }
 }
 
-fn header(number: u64) -> HeaderView {
+pub(crate) fn header(number: u64) -> HeaderView {
     HeaderBuilder::default().number(number).timestamp(1_700_000_000_000 + number).build()
 }
 
@@ -101,7 +101,7 @@ fn open(e: &mut Env, player: &Script, run: &RunCell, h: &HeaderView) -> OutPoint
 }
 
 /// Plays a whole run with a greedy bot (best-scoring play, leave every auction).
-fn play(block_hash: [u8; 32], out_point: [u8; 36], loadout: &[u8]) -> Tape {
+pub(crate) fn play(block_hash: [u8; 32], out_point: [u8; 36], loadout: &[u8]) -> Tape {
     let mut tape = Tape {
         version: RULES_VERSION,
         ruleset: embers_core::ruleset_hash(),
@@ -153,7 +153,7 @@ fn close_tx(e: &mut Env, player: &Script, run_op: &OutPoint, h: &HeaderView, res
     e.ctx.complete_tx(tx)
 }
 
-fn assert_code(r: Result<u64, ckb_testtool::ckb_error::Error>, code: i8) {
+pub(crate) fn assert_code(r: Result<u64, ckb_testtool::ckb_error::Error>, code: i8) {
     let err = r.expect_err("expected the script to fail").to_string();
     assert!(err.contains(&format!("error code {code} ")), "wanted code {code}, got: {err}");
 }

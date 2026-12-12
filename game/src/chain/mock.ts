@@ -128,4 +128,19 @@ export const mock = {
   },
 
   blockOf: (txHash: string) => load().blocks[txHash] ?? hash(),
+
+  // Used by the simulated duels (duel.ts).
+  lockHash: LOCK_HASH,
+  fakeTx,
+  /** Moves tokens and CKB in or out of the mock wallet. */
+  adjust(token: number | null, amount: bigint, ckb = 0n) {
+    const t = load();
+    if (token !== null) {
+      const next = BigInt(t.tokens[token]) + amount;
+      if (next < 0n) throw new Error("not enough tokens (mock)");
+      t.tokens[token] = String(next);
+    }
+    t.ckb = String(BigInt(t.ckb) + ckb * CKB);
+    save(t);
+  },
 };

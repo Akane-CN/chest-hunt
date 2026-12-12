@@ -2,10 +2,11 @@ English | [中文](README.zh-CN.md)
 
 # Embers · on-chain scripts
 
-Three CKB scripts; the first two are built from the same Rust rules engine the browser runs as WebAssembly:
+Four CKB scripts; `embers-run`, `embers-mint` and `embers-duel` are built from the same Rust rules engine the browser runs as WebAssembly:
 
 - **`embers-run`** (type script) replays a run's tape on chain and certifies the result in a cell. It also checks, when a run opens, that the player holds the Ledger cards the run brings.
 - **`embers-mint`** (lock) guards the token mints. Each Ledger card and the Ash shards are xUDT tokens whose owner is this lock. Anyone can spend a mint cell without a signature, but only to mint exactly what the result cells burned in the same transaction earn. No operator holds a key that can mint.
+- **`embers-duel`** (type and lock) runs same-seed duels with staked Ledger cards: commit, reveal (replayed on chain), and the winner takes both stakes (see [below](#duels-same-seed-staked-ledger-cards)).
 - **`embers-sponsor`** (lock) holds a sponsor's pool of testnet CKB, so that a player with none can start: anyone can turn a pool cell into a fixed grant paid through a fiber-claim-cell claim cell (see [below](#new-players-with-no-ckb-the-sponsor-pool)).
 
 ## Deployed on testnet
@@ -14,6 +15,7 @@ Three CKB scripts; the first two are built from the same Rust rules engine the b
 | --- | --- | --- | --- |
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` index 0 | 46,120 B |
 | `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` index 1 | 26,320 B |
+| `embers-duel` | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | `0x412b0fd2…4792` index 0 | 60,344 B |
 | xUDT (standard, by type id) | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` index 0 | |
 
 Both scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`.
@@ -84,6 +86,19 @@ Pool args (68 bytes): claim lock code hash ‖ the sponsor's lock hash, first 20
 
 Anyone can draw grants, and there is no per-player limit: that is fine on testnet, where the sponsor refills the pool from the faucet. Mainnet would need a limit, for example one grant per run cell.
 
+## Duels: same seed, staked Ledger cards
+
+**`embers-duel`** is one binary with two roles. As the **type** of a duel cell (args: run type code hash ‖ run type args, 97 bytes) it runs the duel; as the **lock** of a stake cell (args: the staker's lock hash) it lets the stake move only in a transaction that spends a duel cell, whose type then checks every stake in it. Layouts and ranking: [`embers-core/src/duel.rs`](../engine/crates/embers-core/src/duel.rs).
+
+1. **Offer.** A creates a duel cell and one stake cell holding exactly the staked tokens, and names the stake B must put up (and, if A wants, who B is). A signs and must hold every Ledger card A brings. A can **withdraw** (cancel) until someone accepts.
+2. **Accept.** B turns the offer into a *match*: same terms, B's lock hash and the cards B brings, and B's own stake cell. B signs and must hold the cards. The match's seed is the block that commits it and its out point (RULES §12): neither side knows it before.
+3. **Commit.** Each player plays the seed and posts `blake2b(lock hash ‖ salt ‖ tape)`. The first commit (or close) records the seed source from `header_deps`, so nobody can choose it.
+4. **Close.** If one side has not committed when the commit window ends, anyone can close it (the duel cell's `since` must be at least the deadline, an absolute timestamp).
+5. **Reveal.** Once both committed (or the window closed), anyone holding a player's salt and tape reveals it; the script checks the commitment and the seed, replays the whole tape and records the result in the match.
+6. **Resolve.** Once both revealed, or after the reveal window: the winner takes **both stake cells** (the tokens and the CKB holding them). Ranking: cleared, then total settlement, then Embers left. A tie, or nobody revealed, returns each stake. Only one revealed: that player wins. The duel cell's capacity is A's deposit and always goes back to A.
+
+Deployed: code hash `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5`, cell dep `0x412b0fd2…4792` index 0, 60,344 B. End-to-end on testnet, with the game's own transaction builders and two wallets: [reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json).
+
 ## Exit codes
 
 | Code | Script | Meaning |
@@ -106,31 +121,52 @@ Anyone can draw grants, and there is no per-player limit: that is fine on testne
 | 34 | mint | tokens minted to someone nothing is owed to |
 | 35 | mint | minted amount differs from what is owed |
 | 36 | mint | unreadable result cell |
+| 60 | duel | bad args (neither 32 nor 97 bytes) |
+| 61 | duel | transaction shape not allowed (more than one duel cell, or a duel cell of other args) |
+| 62 | duel | invalid offer or match data |
+| 63 | duel | the player this step needs did not sign |
+| 64 | duel | a Ledger card brought is not held |
+| 65 | duel | a malformed stake cell |
+| 66 | duel | the stakes in or out are not exactly the duel's |
+| 67 | duel | the duel cell is not locked by the duel itself |
+| 68 | duel | no action, or an unknown one, in the witness |
+| 69 | duel | the next match is not what this step must produce |
+| 70 | duel | too early: the deadline has not passed (`since`) |
+| 71 | duel | a reveal that does not match its commitment |
+| 72 | duel | a tape on another seed or loadout, or one the replay refuses |
+| 73 | duel | the resolution does not pay what each side is owed |
+| 74 | duel | the match's block missing from `header_deps` |
+| 75 | duel (lock) | a stake moved with no duel cell in the transaction |
+| 76 | duel | the duel cell lost capacity |
 
 ## Cost
 
-A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes about 0.11 M. On testnet, closing a cleared 9-fight run took 2.71 M cycles including the signature check. The earlier TypeScript engine needed about 30 M cycles in ckb-js-vm for the replay alone.
+A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes about 0.11 M. A duel reveal (one replay) takes about 1.1 M and a resolution about 0.4 M. On testnet, closing a cleared 9-fight run took 2.71 M cycles including the signature check. The earlier TypeScript engine needed about 30 M cycles in ckb-js-vm for the replay alone.
 
 ## Build and test
 
 ```bash
 (cd embers-run && cargo build --release)    # needs clang and the riscv64imac-unknown-none-elf target
 (cd embers-mint && cargo build --release)
+(cd embers-duel && cargo build --release)
+(cd embers-sponsor && cargo build --release)
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-The tests run both binaries and the real xUDT binary (`tests/deps/xudt_rce`, the one deployed on testnet, from [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts), MIT) in CKB-VM through ckb-testtool. They cover:
+The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the one deployed on testnet, from [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts), MIT) in CKB-VM through ckb-testtool. They cover:
 
 - honest closes of whole runs (with cycles), and every way a close can be wrong;
 - opening with and without the cards held, including someone else's card and the wrong card;
 - honest claims of a card and of shards for several players at once;
 - claims that mint too much, mint to the wrong lock, keep the mint cell, mint with nothing burned, or mint the wrong token;
 - xUDT refusing to mint without the mint cell;
-- a whole close-then-claim flow.
+- a whole close-then-claim flow;
+- a whole duel (offer, accept, commit, reveal, resolve), and each way to cheat it: staking less, bringing a card not held, offering or cancelling in someone else's name, accepting as someone not named, changing the terms, committing for the other side or twice, faking the seed source, revealing a copied tape or one on another seed, recording a result the replay does not give, closing or resolving early, paying the loser, dropping a stake, and moving a stake without its duel.
 
 On-chain scripts in [`scripts/chain/`](../scripts/chain/):
 
 - `deploy.mts` deploys both binaries and creates one mint cell per token.
+- `deploy-duel.mts` deploys the duel script; `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled; `duel-e2e.mts` plays a whole duel between two wallets with the game's own builders and shows the node refusing a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73).
 - `e2e.mts` plays runs on testnet until one wins a card, opens a run that brings that card, and shows the node refusing a forged result, an over-mint and a card not held.
 
 Built with rustc 1.97.0 and clang 18. Another toolchain may not give a byte-identical binary, so compare the data hash of your own build before relying on it.
@@ -139,5 +175,6 @@ Build notes: CKB-VM has no atomic instructions, so the scripts read molecule dat
 
 ## Not yet
 
-- The browser opening, closing and claiming through a wallet. Today the scripts in `scripts/chain/` do it with a test key.
-- A player can try a seed offline many times before closing. The result is still exactly what the tape says, but the best line can be searched. Same-seed duels and time limits are the planned answer.
+- A deadline is enforced when someone acts on it: a player can still commit late if nobody has closed the commit window. Close it at the deadline to stop that.
+- The stake cells' CKB goes to the winner with the tokens (about 170 CKB per stake). Paying only the tokens would make the winner fund a new cell for the loser's tokens.
+- The seed of a solo run can be searched offline before closing. A duel gives both players the same seed and the same time, so the search is fair there.

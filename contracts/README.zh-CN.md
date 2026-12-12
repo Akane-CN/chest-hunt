@@ -2,10 +2,11 @@
 
 # 余烬 · 链上脚本
 
-三个 CKB 脚本；前两个都用浏览器里跑的那份 Rust 规则引擎构建（浏览器里是 WebAssembly）：
+四个 CKB 脚本；`embers-run`、`embers-mint` 和 `embers-duel` 都用浏览器里跑的那份 Rust 规则引擎构建（浏览器里是 WebAssembly）：
 
 - **`embers-run`**（type script）：在链上重放一局的磁带，把结果认证进一个 Cell；开局时还检查玩家确实持有这局带的账本卡。
 - **`embers-mint`**（lock）：守住代币的铸造。每种账本卡和灰烬碎片都是 xUDT 代币，owner 都是这个 lock。任何人不用签名就能花费铸币 Cell，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量。没有任何运营方持有能增发的私钥。
+- **`embers-duel`**（type 和 lock）：同种子押卡对决。承诺、揭示（链上重放），赢家拿走双方押注（见[下文](#押卡对决同一个种子押账本卡)）。
 - **`embers-sponsor`**（lock）：保管赞助方的测试网 CKB 池子，让没有 CKB 的玩家也能开始。任何人都可以把一个池子 Cell 变成固定额度的赞助，经 fiber-claim-cell 的 claim cell 发放（见[下文](#没有-ckb-的新玩家赞助池)）。
 
 ## 测试网部署
@@ -14,6 +15,7 @@
 | --- | --- | --- | --- |
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` 第 0 个 | 46,120 B |
 | `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` 第 1 个 | 26,320 B |
+| `embers-duel` | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | `0x412b0fd2…4792` 第 0 个 | 60,344 B |
 | xUDT（标准脚本，按 type id 引用） | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` 第 0 个 | |
 
 两个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。
@@ -84,6 +86,19 @@
 
 任何人都能领取赞助，也没有每人限额。在测试网上这没问题，赞助方可以从水龙头给池子补充；上主网则需要加限制，例如每个对局 Cell 只能领一次。
 
+## 押卡对决：同一个种子，押账本卡
+
+**`embers-duel`** 是一个二进制、两种角色。作为对决 Cell 的 **type**（args：run type 的 code hash ‖ run type 的 args，97 字节）时，它管整场对决；作为押注 Cell 的 **lock**（args：押注者的 lock hash）时，它只允许押注在花费对决 Cell 的交易里移动，而那笔交易里的每一份押注都由对决的 type 检查。数据布局与胜负判定见 [`embers-core/src/duel.rs`](../engine/crates/embers-core/src/duel.rs)。
+
+1. **发起。** A 创建对决 Cell 和一个恰好装着押注代币的押注 Cell，写明 B 必须押什么（也可以指定 B 是谁）。A 要签名，并持有自己带的每张账本卡。在有人接受之前，A 可以**撤回**。
+2. **接受。** B 把发起变成*对局*：条款不变，加上 B 的 lock hash、B 带的卡和 B 自己的押注 Cell。B 要签名并持有这些卡。对局的种子是提交它的区块和它的 out point（RULES §12），双方事先都不知道。
+3. **承诺。** 双方各自打这个种子，然后提交 `blake2b(lock hash ‖ salt ‖ 磁带)`。第一次承诺（或结束承诺期）时脚本从 `header_deps` 记下种子来源，谁也选不了。
+4. **结束承诺期。** 承诺期结束时如果有一方还没承诺，任何人都可以把它关掉（对决 Cell 的 `since` 必须不早于截止时间，用绝对时间戳）。
+5. **揭示。** 双方都承诺后（或承诺期已关），任何持有某一方 salt 和磁带的人都可以揭示：脚本检查承诺和种子，重放整局，把结果记进对局。
+6. **结算。** 双方都揭示后，或揭示期结束后：赢家拿走**两个押注 Cell**（代币和装代币的 CKB）。胜负先比是否通关，再比累计清算值，再比剩余余烬。平局或都没揭示，各自取回；只有一方揭示，这一方赢。对决 Cell 的容量是 A 的押金，永远退回给 A。
+
+部署：code hash `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5`，cell dep `0x412b0fd2…4792` 第 0 个，60,344 B。测试网端到端（用游戏自己的交易构建代码、两个钱包）：[reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json)。
+
 ## 退出码
 
 | 代码 | 脚本 | 含义 |
@@ -106,31 +121,52 @@
 | 34 | mint | 代币铸给了不该得的人 |
 | 35 | mint | 铸造数量与应得数量不符 |
 | 36 | mint | 结果 Cell 无法解析 |
+| 60 | duel | args 错误（既不是 32 也不是 97 字节） |
+| 61 | duel | 交易形态不允许（多于一个对决 Cell，或混入其他 args 的对决 Cell） |
+| 62 | duel | 发起或对局数据无效 |
+| 63 | duel | 这一步需要的玩家没有签名 |
+| 64 | duel | 带的账本卡未持有 |
+| 65 | duel | 押注 Cell 格式错误 |
+| 66 | duel | 输入或输出的押注与对决不完全一致 |
+| 67 | duel | 对决 Cell 不是由对决脚本自己锁定 |
+| 68 | duel | witness 里没有动作或动作未知 |
+| 69 | duel | 下一个对局状态不是这一步应得的结果 |
+| 70 | duel | 太早：截止时间未到（`since`） |
+| 71 | duel | 揭示与承诺不符 |
+| 72 | duel | 磁带用的是别的种子或携带，或重放拒绝 |
+| 73 | duel | 结算没有付给每一方应得的部分 |
+| 74 | duel | `header_deps` 里缺少对局所在区块 |
+| 75 | duel（lock） | 交易里没有对决 Cell，押注却被移动 |
+| 76 | duel | 对决 Cell 的容量减少了 |
 
 ## 成本
 
-测试中一整局重放约 60 万到 120 万 cycles，领一次奖约 11 万。测试网上结束一局 9 场全过的对局，连同签名验证共 271 万 cycles。之前的 TypeScript 引擎在 ckb-js-vm 里仅重放就要约 3,000 万。
+测试中一整局重放约 60 万到 120 万 cycles，领一次奖约 11 万；对决揭示一次（重放一局）约 110 万，结算约 40 万。测试网上结束一局 9 场全过的对局，连同签名验证共 271 万 cycles。之前的 TypeScript 引擎在 ckb-js-vm 里仅重放就要约 3,000 万。
 
 ## 构建与测试
 
 ```bash
 (cd embers-run && cargo build --release)    # 需要 clang 和 riscv64imac-unknown-none-elf target
 (cd embers-mint && cargo build --release)
+(cd embers-duel && cargo build --release)
+(cd embers-sponsor && cargo build --release)
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-测试通过 ckb-testtool 在 CKB-VM 里运行两个二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）。覆盖：
+测试通过 ckb-testtool 在 CKB-VM 里运行这些二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）。覆盖：
 
 - 整局的正常结束（含 cycles），以及结束交易可能出错的每一种情况；
 - 持有与不持有卡时开局，包括别人的卡和不对的卡；
 - 正常领一张卡，以及一次给多位玩家发碎片；
 - 领奖时多铸、铸给别人、扣下铸币 Cell、没有销毁结果就铸、铸错代币；
 - 没有铸币 Cell 时 xUDT 拒绝增发；
-- 完整的「结束 → 领奖」流程。
+- 完整的「结束 → 领奖」流程；
+- 完整的一场对决（发起、接受、承诺、揭示、结算），以及每一种作弊：少押、带未持有的卡、冒名发起或撤回、未被指定的人接受、篡改条款、替对方承诺或重复承诺、伪造种子来源、揭示抄来的或别的种子的磁带、记录与重放不符的结果、提前结束承诺期或提前结算、把押注付给输家、漏掉一份押注、没有对决 Cell 就移动押注。
 
 链上脚本在 [`scripts/chain/`](../scripts/chain/)：
 
 - `deploy.mts` 部署两个二进制，并为每种代币创建一个铸币 Cell。
+- `deploy-duel.mts` 部署对决脚本；`duel-cleanup.mts` 撤回一个钱包未被接受的发起，并结算它可以结算的对局；`duel-e2e.mts` 用游戏自己的交易构建代码在两个钱包之间打完整一场对决，并展示节点拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。
 - `e2e.mts` 在测试网上连续打局直到赢到一张卡，再带这张卡开一局；过程中展示节点拒绝伪造结果、超额铸币和不持有的卡。
 
 用 rustc 1.97.0 和 clang 18 构建；换一套工具链不一定得到字节完全相同的二进制，使用前请先比对自己构建的 data hash。
@@ -139,5 +175,6 @@
 
 ## 还没做
 
-- 浏览器通过钱包直接开局、结束、领奖。目前由 `scripts/chain/` 里的脚本用测试私钥完成。
-- 玩家可以在结束前离线反复试同一个种子：结果仍然完全由磁带决定，但可以搜索最优打法。计划用同种子对决和时间限制来应对。
+- 截止时间要有人去执行：如果没人结束承诺期，玩家仍然可以晚交承诺。到期时结束承诺期即可阻止。
+- 押注 Cell 的 CKB 和代币一起归赢家（每份押注约 170 CKB）。只给代币的话，赢家得另出容量为输家的代币建 Cell。
+- 单人局的种子可以在结束前离线搜索。对决里双方同一个种子、同样的时间，搜索在这里是公平的。

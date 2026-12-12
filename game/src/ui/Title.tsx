@@ -1,3 +1,4 @@
+import { DUELS } from "../chain/duel";
 import { continueRun, saveProfile } from "../game";
 import { t } from "../i18n";
 import { useStore } from "../store";
@@ -25,6 +26,11 @@ export function Title() {
         <button className={`btn menu ${hasSaved ? "" : "orange"}`} onClick={() => go("ledger")}>
           {t("start", lang)}
         </button>
+        {DUELS && (
+          <button className="btn menu" onClick={() => go("duel")}>
+            {lang === "zh" ? "押卡对决" : "Duels"}
+          </button>
+        )}
         <button className="btn menu" onClick={() => go("codex")}>
           {t("codex", lang)}
         </button>

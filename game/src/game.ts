@@ -7,7 +7,8 @@ import { A, Engine, ERRORS, fromHex, toHex, type GameEvent, type State } from ".
 import { ERROR_TEXT } from "./i18n";
 import * as db from "./persist";
 import * as chain from "./chain/chain";
-import { DEFAULT_PROFILE, useStore, type ChainOp, type ChainRun, type Commission, type Payout, type Profile, type TapeRecord } from "./store";
+import * as duel from "./chain/duel";
+import { DEFAULT_PROFILE, useStore, type ChainOp, type ChainRun, type Commission, type DuelRun, type Payout, type Profile, type TapeRecord } from "./store";
 
 export interface Board {
   /** Plays the events of one action; resolves when the animation is done. */
@@ -45,7 +46,7 @@ export async function saveProfile(p: Partial<Profile>) {
   await db.set("profile", st().profile);
 }
 
-type SavedRun = { hex: string; loadout: number[]; commission: Commission | null; chain?: ChainRun };
+type SavedRun = { hex: string; loadout: number[]; commission: Commission | null; chain?: ChainRun; duel?: DuelRun };
 
 function random(n: number) {
   const b = new Uint8Array(n);
@@ -60,18 +61,20 @@ function begin(blockHash: Uint8Array, outPoint: Uint8Array, loadout: number[]) {
   engine.events(handle);
 }
 
-export function newRun(loadout: number[], seedSource?: { blockHash: Uint8Array; outPoint: Uint8Array; chain: ChainRun }) {
+export function newRun(loadout: number[], seedSource?: { blockHash: Uint8Array; outPoint: Uint8Array; chain?: ChainRun; duel?: DuelRun }) {
   stopReplay();
   // Practice: the seed source is random. On chain: the run-opening block hash and the run cell's out point.
+  // A duel: the block that committed the match and the match's out point, the same for both players.
   begin(seedSource?.blockHash ?? random(32), seedSource?.outPoint ?? random(36), loadout);
   const state = engine.state(handle);
-  // The commission is drawn from the seed, as on chain: nobody can choose it.
-  const commission: Commission = { card: engine.commission(handle) };
-  st().set({ run: { mode: "play", loadout, commission, chain: seedSource?.chain }, state, selected: [], preview: null, busy: false, result: null, modal: null });
+  // The commission is drawn from the seed, as on chain: nobody can choose it. A duel has none: the stakes are the prize.
+  const commission: Commission | null = seedSource?.duel ? null : { card: engine.commission(handle) };
+  st().set({ run: { mode: "play", loadout, commission, chain: seedSource?.chain, duel: seedSource?.duel }, state, selected: [], preview: null, busy: false, result: null, modal: null });
   persistCurrent();
   st().go("game");
   const l = st().profile.lang;
-  st().notify(`${l === "zh" ? "本局委托" : "Commission"}: ${PAGES[commission.card].name[l]}`, "good");
+  if (commission) st().notify(`${l === "zh" ? "本局委托" : "Commission"}: ${PAGES[commission.card].name[l]}`, "good");
+  else st().notify(l === "zh" ? "对决：对手打的是同一个种子" : "Duel: your rival plays the same seed", "good");
 }
 
 function rebuild(hex: string): { actions: number[][]; loadout: number[] } | null {
@@ -88,14 +91,14 @@ export async function continueRun() {
   if (!t) return;
   for (const a of t.actions) engine.apply(handle, a);
   engine.events(handle);
-  st().set({ run: { mode: "play", loadout: saved.loadout, commission: saved.commission, chain: saved.chain }, state: engine.state(handle), selected: [], preview: null, busy: false, modal: null });
+  st().set({ run: { mode: "play", loadout: saved.loadout, commission: saved.commission, chain: saved.chain, duel: saved.duel }, state: engine.state(handle), selected: [], preview: null, busy: false, modal: null });
   st().go("game");
 }
 
 function persistCurrent() {
   const run = st().run;
   if (!run || run.mode !== "play") return;
-  const saved: SavedRun = { hex: toHex(engine.tape(handle)), loadout: run.loadout, commission: run.commission, chain: run.chain };
+  const saved: SavedRun = { hex: toHex(engine.tape(handle)), loadout: run.loadout, commission: run.commission, chain: run.chain, duel: run.duel };
   void db.set("current", saved);
   st().set({ hasSaved: true });
 }
@@ -188,7 +191,12 @@ async function finish() {
     return;
   }
   const hex = toHex(engine.tape(handle));
-  let payout = payoutFor(result, run.commission, result.state_hash);
+  let payout = run.commission ? payoutFor(result, run.commission, result.state_hash) : ({ kind: "none" } as Payout);
+  if (run.duel) {
+    // Kept on this device until revealed: the salt hides the tape inside the commitment.
+    const secret: DuelSecret = { salt: toHex(random(32)), tape: hex, side: run.duel.side, result };
+    await db.set(`duel:${run.duel.id}`, secret);
+  }
   let chainRecord: TapeRecord["chain"];
   if (run.chain) {
     // On chain the mint lock pays exactly what the Rust payout says; show that.
@@ -214,11 +222,12 @@ async function finish() {
     commission: run.commission,
     payout,
     chain: chainRecord,
+    duel: run.duel,
   };
   // Practice runs: the payout is granted locally once the tape verifies, as the chain would require.
   // Runs on chain are paid by the mint lock when the result is recorded and claimed.
   const check = engine.verifyTape(engine.tape(handle));
-  if (!run.chain && check.ok && check.state_hash === result.state_hash) {
+  if (!run.chain && !run.duel && check.ok && check.state_hash === result.state_hash) {
     const p = st().profile;
     if (payout.kind === "card") {
       const collection = [...p.collection];
@@ -493,3 +502,128 @@ export function currentTape(): Uint8Array | null {
 
 /** Preview of any mask (used by the play-testing bot). */
 export const previewMask = (m: number) => (handle >= 0 ? engine.preview(handle, m) : null);
+
+// ------------------------------------------------------------------ duels
+
+/** What a duel player keeps on this device until the reveal. */
+type DuelSecret = { salt: string; tape: string; side: 0 | 1; result: { status: string; fights_passed: number; embers: number; total_settlement: number } };
+
+export const duelSecret = (id: string) => db.get<DuelSecret>(`duel:${id}`);
+
+export async function refreshDuels() {
+  if (!duel.DUELS) return;
+  st().set({ duelsLoading: true });
+  try {
+    st().set({ duels: await duel.list() });
+  } catch (e) {
+    console.error(e);
+    st().notify(String((e as Error).message ?? e).slice(0, 200), "error");
+  } finally {
+    st().set({ duelsLoading: false });
+  }
+}
+
+/** The live duel cell of a match, read again (it moves with every commit and reveal). */
+async function current(id: string) {
+  await refreshDuels();
+  const dc = st().duels?.find((x) => duel.duelId(x) === id);
+  if (!dc) throw new Error(L() === "zh" ? "找不到这场对决（可能已结算）" : "Duel not found (it may be settled)");
+  return dc;
+}
+
+async function duelOp(title: string, f: (p: chain.Progress) => Promise<unknown>) {
+  // The duel cell moves with every step. If the indexer still showed a cell the
+  // rival had just spent, read it again and rebuild.
+  const retrying = async (p: chain.Progress) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await f(p);
+      } catch (e) {
+        if (attempt >= 4 || !/Unknown\(OutPoint|Dead|conflict|Duplicated/i.test(String((e as Error).message ?? e))) throw e;
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    }
+  };
+  const done = await withOp(title, retrying);
+  void refreshDuels();
+  void refreshWallet();
+  return done;
+}
+
+export async function offerDuel(o: duel.Offer) {
+  const zh = L() === "zh";
+  return duelOp(zh ? "发起对决" : "Offer a duel", (p) => duel.offer(o, p));
+}
+
+export async function cancelDuel(dc: duel.DuelCell) {
+  return duelOp(L() === "zh" ? "撤回对决" : "Withdraw the offer", (p) => duel.cancel(dc, p));
+}
+
+/** Accepts an offer, then starts the run on the match's seed. */
+export async function acceptDuel(dc: duel.DuelCell, loadout: number[]) {
+  const zh = L() === "zh";
+  const hash = await duelOp(zh ? "接受对决" : "Accept the duel", (p) => duel.accept(dc, loadout, p));
+  if (!hash) return;
+  st().set({ op: null });
+  await playDuel(String(hash));
+}
+
+/** Plays a match: on its seed, with the cards this side brings. */
+export async function playDuel(id: string) {
+  const zh = L() === "zh";
+  if (await duelSecret(id)) return st().notify(zh ? "这场对决你已经打完了" : "You have already played this duel", "info");
+  const saved = await db.get<SavedRun>("current");
+  if (saved?.duel?.id === id) return continueRun();
+  const op: ChainOp = {
+    title: zh ? "准备对决" : "Getting the duel ready",
+    steps: [{ label: zh ? "等待对决所在区块确认（约 30 秒）" : "Waiting for the match's block to settle (about 30 s)", state: "active" }],
+  };
+  st().set({ op });
+  try {
+    const dc = await current(id);
+    const side = duel.sideOf(dc.duel, st().wallet?.lockHash ?? "");
+    if (side === null) throw new Error(zh ? "你不在这场对决里" : "You are not in this duel");
+    const seed = await duel.seedOf(dc);
+    st().set({ op: null });
+    newRun(dc.duel.sides[side].loadout, { blockHash: fromHex(seed.blockHash), outPoint: seed.outPoint, duel: { id, side } });
+  } catch (e) {
+    st().set({ op: { ...op, steps: [{ ...op.steps[0], state: "error" }], error: String((e as Error).message ?? e) } });
+  }
+}
+
+/** Posts the commitment to this device's tape. */
+export async function commitDuel(id: string) {
+  const zh = L() === "zh";
+  const secret = await duelSecret(id);
+  if (!secret) return st().notify(zh ? "这台设备上没有这场对决的磁带" : "This device has no tape for this duel", "error");
+  return duelOp(zh ? "提交承诺" : "Commit your result", async (p) => {
+    const dc = await current(id);
+    const lockHash = dc.duel.sides[secret.side].lockHash;
+    const hash = duel.D.commitment(lockHash, fromHex(secret.salt), fromHex(secret.tape));
+    return duel.commit(dc, secret.side, hash, p);
+  });
+}
+
+export async function closeDuel(id: string) {
+  return duelOp(L() === "zh" ? "结束承诺期" : "Close the commit window", async (p) => duel.close(await current(id), p));
+}
+
+/** Reveals this device's salt and tape; the script replays it. */
+export async function revealDuel(id: string) {
+  const zh = L() === "zh";
+  const secret = await duelSecret(id);
+  if (!secret) return st().notify(zh ? "这台设备上没有这场对决的磁带" : "This device has no tape for this duel", "error");
+  return duelOp(zh ? "揭示磁带（脚本重放）" : "Reveal your tape (the script replays it)", async (p) =>
+    duel.reveal(await current(id), secret.side, fromHex(secret.salt), fromHex(secret.tape), secret.result, p),
+  );
+}
+
+export async function resolveDuel(id: string) {
+  const zh = L() === "zh";
+  const done = await duelOp(zh ? "结算对决" : "Settle the duel", async (p) => duel.resolve(await current(id), p));
+  if (done) {
+    await db.del(`duel:${id}`);
+    sfx("coin");
+  }
+  return done;
+}

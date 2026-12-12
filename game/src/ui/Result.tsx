@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PAGES } from "../content";
-import { startReplay, submitRecord, verifyHex } from "../game";
+import { commitDuel, startReplay, submitRecord, verifyHex } from "../game";
 import { txLink } from "../chain/chain";
 import type { TapeRecord } from "../store";
 import { t } from "../i18n";
@@ -65,11 +65,28 @@ export function Result() {
           </table>
         </div>
         <div className="panel" style={{ flex: 1 }}>
-          <h2>{t("commission", lang)}</h2>
+          <h2>{result.duel ? (lang === "zh" ? "押卡对决" : "Duel") : t("commission", lang)}</h2>
           <div className="row" style={{ marginTop: 4 }}>
             {result.payout?.kind === "card" && <Sprite k={PAGES[result.payout.card].art} />}
             <div className="col">
-              {result.chain ? (
+              {result.duel ? (
+                <>
+                  <span className="orange">{lang === "zh" ? "对决：奖品是双方押的卡" : "Duel: the prize is both stakes"}</span>
+                  <span className="muted">
+                    {lang === "zh"
+                      ? "磁带和盐值保存在这台设备上。先提交承诺（只公开哈希），双方都承诺后再揭示，由链上脚本重放比较。"
+                      : "Your tape and salt stay on this device. Commit first (only a hash goes on chain); once both have committed, reveal it and the script replays it."}
+                  </span>
+                  <div className="row" style={{ marginTop: 4 }}>
+                    <button className="btn orange" onClick={() => void commitDuel(result.duel!.id)}>
+                      {lang === "zh" ? "提交承诺" : "Commit"}
+                    </button>
+                    <button className="btn" onClick={() => go("duel")}>
+                      {lang === "zh" ? "去对决页" : "Open Duels"}
+                    </button>
+                  </div>
+                </>
+              ) : result.chain ? (
                 <ChainSteps record={result} lang={lang} />
               ) : (
                 <>

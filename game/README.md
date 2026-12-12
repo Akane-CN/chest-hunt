@@ -32,6 +32,7 @@ Where things are:
 | Texts in both languages | `src/i18n.ts`, `src/content.ts` |
 | What happens on an action, saves, replays | `src/game.ts` |
 | Chain transactions, and the simulated chain | `src/chain/chain.ts`, `src/chain/mock.ts` |
+| Duels: screen, flow, transactions, cell data | `src/ui/DuelScreen.tsx`, `src/chain/duel.ts` (with a mock rival on the simulated chain), `src/chain/duelTx.ts`, `src/chain/duelCodec.ts` |
 | Art | `../art/tools/` (drawn from code), then `npm run sync` |
 
 In the browser console, `embers.store.getState()` shows the whole UI state, and `embers.game` exposes the actions, for example `embers.game.act([3])` to Stoke. Settings → Animation speed ×4 makes runs quick.

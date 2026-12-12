@@ -13,6 +13,7 @@ extern crate std;
 pub mod cards;
 pub mod cells;
 pub mod content;
+pub mod duel;
 pub mod rng;
 pub mod run;
 pub mod tape;

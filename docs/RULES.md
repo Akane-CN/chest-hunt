@@ -269,7 +269,7 @@ Tape = header + action sequence, binary-encoded.
 | Cleared with Debt | One tier lower: Legendary → a Rare, Rare → a Common (picked by the first byte of the final state hash), Common → 3 Ash shards |
 | Not cleared | 1 Ash shard per Night passed |
 
-- **Same-seed duel**: both sides use the same run seed, each with their own Ledger cards. Compare first whether the run was cleared, then accumulated Settlement, then remaining Embers; if still equal, it is a draw and each side's stake is returned.
+- **Same-seed duel** (`embers-duel`): A offers a stake (an amount of one Ledger card or of Ash shards), names the stake B must put up and the cards A brings; B accepts with the cards B brings. Both must hold the cards they bring. The seed is the block that commits the match and the match's out point, the same for both sides. Each player plays a whole run on it and commits `blake2b(lock hash ‖ salt ‖ tape)`; once both have committed (or the commit window is over and someone closes it), each reveals the salt and tape, and the script replays it. Ranking: whether the run was cleared, then accumulated Settlement, then remaining Embers. The winner takes both stakes; on a tie, or if nobody revealed, each stake is returned; if only one side revealed, that side wins. A duel has no commission.
 - If the ruleset hash in the tape header does not match the one built into the verification script, verification fails immediately.
 - **Cells**: the run cell and the result cell, their byte layouts and the checks of the `embers-run` type script are in [contracts/README.md](../contracts/README.md) and `engine/crates/embers-core/src/cells.rs`.
 
@@ -318,6 +318,8 @@ From the GDD: the Clarity system, promotion and rituals, random events, chapters
 - The Use Arcana action carries three parameter bytes; the interim ruleset hash (Section 13).
 
 **On-chain conventions** (2026-12-11, no change to play): the commission is drawn from the run seed instead of being written by the player at opening; reward tiers spelled out; Ledger card ownership checked at opening (Section 14).
+
+**Duels** (2026-12-12, no change to play): staked same-seed duels with commit and reveal, implemented on chain (Section 14).
 
 **v0.3** (2026-12-10), balance from simulation:
 - Start with 20 Embers (was 25); fight rewards 3 / 3 / 5 (was 3 / 4 / 6); Shortfall settlement costs ⌈s × 30 / Due⌉ (was × 20).

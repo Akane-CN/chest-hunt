@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 export const SPONSOR_BIN = join(dirname(fileURLToPath(import.meta.url)), "../../contracts/embers-sponsor/target/riscv64imac-unknown-none-elf/release/embers-sponsor");
+export const DUEL_BIN = join(root, "contracts/embers-duel/target/riscv64imac-unknown-none-elf/release/embers-duel");
 export const RUN_BIN = join(root, "contracts/embers-run/target/riscv64imac-unknown-none-elf/release/embers-run");
 export const MINT_BIN = join(root, "contracts/embers-mint/target/riscv64imac-unknown-none-elf/release/embers-mint");
 export const DEPLOYMENT = join(root, "contracts/deployments/testnet.json");
@@ -34,6 +35,7 @@ export type Deployment = {
     claimLock: { codeHash: string; hashType: "data2"; cellDep: Dep };
     deployedAt: string;
   };
+  duel?: { codeHash: string; hashType: "data2"; cellDep: Dep; size: number; typeArgs: string; deployedAt: string };
 };
 
 export function setup() {

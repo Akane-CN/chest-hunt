@@ -332,3 +332,79 @@ fn commission_draw_is_roughly_70_25_5() {
     assert!((4_600..5_400).contains(&tiers[1]), "{tiers:?}");
     assert!((800..1_200).contains(&tiers[2]), "{tiers:?}");
 }
+
+use crate::duel::{self, Duel, Entry, Side};
+
+fn sample_offer() -> Duel {
+    Duel {
+        matched: false,
+        rules_version: RULES_VERSION,
+        commit_window: 3600,
+        reveal_window: 1800,
+        sides: [
+            Side { lock_hash: [1; 32], token: 5, amount: 1, loadout: vec![0, 4] },
+            Side { lock_hash: [0; 32], token: 3, amount: 2, loadout: vec![] },
+        ],
+        ..Default::default()
+    }
+}
+
+#[test]
+fn duel_cells_round_trip() {
+    let offer = sample_offer();
+    let bytes = offer.encode();
+    assert_eq!(bytes.len(), duel::OFFER_LEN);
+    assert_eq!(Duel::decode(&bytes).unwrap(), offer);
+
+    let mut m = offer.accepted_by([2; 32], vec![1]);
+    m.origin_set = true;
+    m.origin_block = [3; 32];
+    m.origin_out_point = [4; 36];
+    m.origin_ms = 1_797_000_000_123;
+    m.phase = 1;
+    m.entries[1] = Entry { commit: [9; 32], revealed: true, status: 0, fights: 9, embers: 7, settlement: 123_456 };
+    let bytes = m.encode();
+    assert_eq!(bytes.len(), duel::MATCH_LEN);
+    assert_eq!(Duel::decode(&bytes).unwrap(), m);
+    assert_eq!(m.commit_deadline(), 1_797_000_000 + 3600);
+    assert_eq!(m.reveal_deadline(), 1_797_000_000 + 5400);
+    assert_eq!(m.side_of(&[2; 32]), Some(1));
+
+    // Bad fields are refused.
+    let mut bad = offer.encode();
+    bad[2..6].copy_from_slice(&10u32.to_le_bytes()); // commit window under a minute
+    assert!(Duel::decode(&bad).is_err());
+    let mut bad = offer.encode();
+    bad[10 + 32] = 9; // no token 9
+    assert!(Duel::decode(&bad).is_err());
+    let mut same = sample_offer();
+    same.sides[1].lock_hash = [1; 32]; // a duel against yourself
+    assert!(Duel::decode(&same.encode()).is_err());
+    let mut unnamed = offer.accepted_by([0; 32], vec![]); // a match needs side B
+    unnamed.matched = true;
+    assert!(Duel::decode(&unnamed.encode()).is_err());
+}
+
+#[test]
+fn duel_ranking() {
+    let e = |revealed, status, settlement, embers| Entry { revealed, status, settlement, embers, ..Default::default() };
+    // Cleared beats a higher settlement that did not clear.
+    assert_eq!(duel::winner(&[e(true, 0, 100, 0), e(true, 1, 9_000, 50)]), Some(0));
+    // Both cleared: settlement, then Embers.
+    assert_eq!(duel::winner(&[e(true, 0, 100, 0), e(true, 0, 200, 0)]), Some(1));
+    assert_eq!(duel::winner(&[e(true, 0, 200, 9), e(true, 0, 200, 3)]), Some(0));
+    // A full tie, or nobody revealed: each keeps their own stake.
+    assert_eq!(duel::winner(&[e(true, 0, 200, 3), e(true, 0, 200, 3)]), None);
+    assert_eq!(duel::winner(&[e(false, 0, 0, 0), e(false, 0, 0, 0)]), None);
+    // Only one revealed: that one wins.
+    assert_eq!(duel::winner(&[e(false, 0, 0, 0), e(true, 2, 0, 0)]), Some(1));
+}
+
+#[test]
+fn duel_commitment_binds_player_and_tape() {
+    let tape = bot_tape(7, &[]).encode();
+    let c = duel::commitment(&[1; 32], &[2; 32], &tape);
+    assert_ne!(c, duel::commitment(&[9; 32], &[2; 32], &tape));
+    assert_ne!(c, duel::commitment(&[1; 32], &[3; 32], &tape));
+    assert_eq!(c, duel::commitment(&[1; 32], &[2; 32], &tape));
+}

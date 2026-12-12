@@ -118,6 +118,14 @@ async function submit(tx: ccc.Transaction, progress: Progress) {
   return { hash, blockHash: res.blockHash };
 }
 
+/** Adds the wallet's CKB for capacity, then signs, sends and waits (for transactions built elsewhere). */
+export async function submitTx(tx: ccc.Transaction, progress: Progress) {
+  if (!signer) throw new Error("no wallet");
+  progress("build");
+  await tx.completeInputsByCapacity(signer);
+  return submit(tx, progress);
+}
+
 /** Blocks on top of a run's block before its hash is used as a seed: testnet reorganises shallow blocks. */
 export const SEED_CONFIRMATIONS = 3n;
 

@@ -97,6 +97,19 @@
       },
       "size": 42304,
       "deployedAt": "2026-12-11T05:09:22.130Z"
+    },
+    {
+      "codeHash": "0x5f4a13643221a29a2a98d14cee604bd6571680c671bd0ba295d77dc690e96669",
+      "hashType": "data2",
+      "cellDep": {
+        "txHash": "0xb88b248dd84198c0b7d3f63bea3ec4101e6e87a6f0bde3ce17a5c1e4c251c03d",
+        "index": 0,
+        "depType": "code"
+      },
+      "size": 60344,
+      "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+      "deployedAt": "2026-12-12T04:04:10.098Z",
+      "supersededAt": "2026-12-12T04:28:55.849Z"
     }
   ],
   "sponsor": {
@@ -122,5 +135,17 @@
       }
     },
     "deployedAt": "2026-12-11T20:00:39.133Z"
+  },
+  "duel": {
+    "codeHash": "0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5",
+    "hashType": "data2",
+    "cellDep": {
+      "txHash": "0x412b0fd2ba4a6ea5cd89d9c1d0837b0b1000447d739b6b904406fa3131a74792",
+      "index": 0,
+      "depType": "code"
+    },
+    "size": 60344,
+    "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+    "deployedAt": "2026-12-12T04:28:55.849Z"
   }
 }

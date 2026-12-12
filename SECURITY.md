@@ -21,6 +21,7 @@ No server holds a key, and no key ships with the site. The page signs through th
 - **A reward needs a real run.** `embers-run` creates a result cell only after it replays the tape that a run cell committed to. The seed is the hash of the block that committed the run cell and of that cell's out point. The result must be byte-for-byte what the replay gives.
 - **Each result is paid once, to its player.** `embers-mint` mints only what the burned result cells owe, and only to the lock named in each result. A claim transaction cannot move or burn tokens that already exist.
 - **A Ledger card must be held to be brought.** Opening a run that names a card must spend at least one of that card's tokens from the player's own lock.
+- **A duel cannot be won without playing its seed.** `embers-duel` lets stake cells move only in a transaction that spends the duel cell, and checks every stake in it. The seed is the block that committed the match, recorded from `header_deps`. A tape is revealed only after both commitments, or after the commit window is closed. It must match `blake2b(player ‖ salt ‖ tape)` and replay on that seed with that player's cards. The winner takes exactly both stakes, and the offerer's deposit returns to the offerer.
 - **Pool CKB reaches a player only through a claim cell, or goes back to the sponsor.** A grant pays exactly `grant` into an async-claim-lock cell, which refunds to the sponsor once it expires. The pool cell must be the transaction's only input, and the fee is capped at 0.01 CKB.
 
 ## Known limits
@@ -32,6 +33,9 @@ No server holds a key, and no key ships with the site. The page signs through th
 | **Anyone can return a pool to the sponsor.** The "return" shape needs no signature. | The pool is emptied; the sponsor gets everything back. | Accepted (griefing, no loss). |
 | **Mint and pool cells are shared.** Anyone can spend a mint cell back to itself, or add cells under the mint or pool lock. | A busy attacker can make claims retry. Junk cells could break a naive client. | The client takes only plain cells (no type, no data), picks among mint cells at random, and retries. More mint cells per token would spread the load. |
 | **Cells locked to you that name another player.** Anyone can create a run cell under your lock whose reward names someone else. | You would play a run that pays them. | The client lists only runs and results that name your own lock. |
+| **Duel deadlines are enforced when someone acts.** CKB can prove "after", not "before". A late commit still counts until someone closes the commit window. | A late committer gains search time, but learns nothing: no tape is revealed before the window closes. | The page offers **Close commits** once the deadline passes. |
+| **A duel's salt and tape live on the device that played.** | If that device loses them, the player cannot reveal and loses by default. | Accepted. The page keeps them in IndexedDB until the duel is settled. |
+| **A stake is a whole cell.** The winner takes the tokens and the CKB holding them, about 170 CKB per stake. | The loser loses that CKB too. | Stated on the duel page and here. Paying only the tokens would need the winner to fund a new cell. |
 | **The grant preimage lives in the page.** If the tab closes between grant and claim, the grant cannot be claimed. | The grant refunds to the sponsor after 7 days. | Accepted. |
 
 ## Website
@@ -46,7 +50,7 @@ No server holds a key, and no key ships with the site. The page signs through th
 | Tree | Tool | Packages | Result |
 | --- | --- | --- | --- |
 | `engine/` (rules, WebAssembly) | `cargo audit` | 10 crates | 0 vulnerabilities, 0 warnings |
-| `contracts/embers-run`, `embers-mint`, `embers-sponsor` (on chain) | `cargo audit` | 25 / 25 / 24 crates | 0 vulnerabilities, 0 warnings |
+| `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel` (on chain) | `cargo audit` | 25 / 25 / 24 / 25 crates | 0 vulnerabilities, 0 warnings |
 | `contracts/tests` (test only, never shipped) | `cargo audit` | 204 crates | 0 vulnerabilities; 5 warnings in ckb-testtool's tree (`paste` unmaintained; `faster-hex`, `lru`, `memmap2`, `rand 0.7` unsound) |
 | `game/` (the website) | `npm audit` | 416 packages | 0 high; 23 low, all one root: `elliptic` 6.6.1 |
 | repository root (deploy scripts) | `npm audit` | 141 packages | 0 high; 5 low, same root |
@@ -64,7 +68,7 @@ To repeat the audit:
 
 ```bash
 (cd game && npm audit); npm audit
-for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/tests; do cargo audit -f $l/Cargo.lock; done
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 
 **Third-party binaries.** `contracts/tests/deps/` holds the xUDT and async-claim-lock binaries, fetched from testnet. Their data hashes match the deployed code cells; see [deps/README](contracts/tests/deps/README.md).

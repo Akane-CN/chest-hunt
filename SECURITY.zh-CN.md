@@ -21,6 +21,7 @@
 - **奖励必须来自真实的一局。** run cell 承诺了一份磁带；`embers-run` 重放这份磁带之后才会生成结果 cell。种子是提交 run cell 的那个区块的哈希加上该 cell 的 out point；结果必须与重放的输出逐字节一致。
 - **每个结果只领一次，只发给它的玩家。** `embers-mint` 只铸造被销毁的结果 cell 应付的数量，并且只发给结果里写明的 lock。领奖交易不能挪动或销毁已有的代币。
 - **带账本卡必须真的持有。** 开一局时，每张写进 run cell 的卡，都必须从玩家自己的 lock 花费至少一个该卡的代币。
+- **不打这个种子就赢不了对决。** `embers-duel` 只允许押注 Cell 在花费对决 Cell 的交易里移动，并检查其中每一份押注。种子是提交对局的区块，从 `header_deps` 记录。磁带只在双方都承诺后（或承诺期被关闭后）才能揭示：它必须与 `blake2b(玩家 ‖ salt ‖ 磁带)` 一致，并且用该玩家的卡在这个种子上重放。赢家恰好拿走两份押注，发起方的押金退回发起方。
 - **赞助池的 CKB 只会经由 claim cell 到达玩家，否则退回赞助方。** 一次发放恰好把 `grant` 放进一个 async-claim-lock cell，过期后只能退回赞助方。赞助池 cell 必须是交易的唯一输入，手续费上限是 0.01 CKB。
 
 ## 已知限制
@@ -32,6 +33,9 @@
 | **任何人都能把赞助池退回给赞助方。** 「退回」形态不需要签名。 | 池子被清空，钱全部回到赞助方。 | 接受（只是捣乱，没有损失）。 |
 | **mint cell 和赞助池 cell 是共享的。** 任何人都能把 mint cell 原样花回去，也能往 mint 或赞助池的 lock 下塞 cell。 | 持续捣乱会让领奖需要重试；垃圾 cell 会让写得粗糙的客户端出错。 | 客户端只取朴素 cell（无 type、无 data），在多个 mint cell 里随机挑选，并会重试。每种代币多部署几个 mint cell 可以分摊争用。 |
 | **锁在你名下、却写着别人的 run cell。** 任何人都能在你的 lock 下放一个 run cell，奖励写给别人。 | 你玩完这局，奖励归对方。 | 客户端只列出写明你自己 lock 的对局和结果。 |
+| **对决的截止时间要有人去执行。** CKB 只能证明「之后」，不能证明「之前」。没人关闭承诺期时，晚交的承诺仍然有效。 | 晚交的一方多了搜索时间，但得不到任何信息：承诺期关闭前不会有磁带被揭示。 | 截止后页面会提供「结束承诺期」按钮。 |
+| **对决的 salt 和磁带只存在打这局的设备上。** | 设备上的数据丢了就无法揭示，默认判负。 | 接受。页面把它们存在 IndexedDB，直到对决结算。 |
+| **押注是整个 Cell。** 赢家拿走代币和装代币的 CKB，每份押注约 170 CKB。 | 输家同时失去这部分 CKB。 | 已在对决页和此处说明。只付代币的话，需要赢家另出容量建新 Cell。 |
 | **领取用的原像只存在网页里。** 如果在发放和领取之间关掉了页面，这笔赞助就领不到了。 | 7 天后退回赞助方。 | 接受。 |
 
 ## 网站
@@ -46,7 +50,7 @@
 | 依赖树 | 工具 | 包数 | 结果 |
 | --- | --- | --- | --- |
 | `engine/`（规则、WebAssembly） | `cargo audit` | 10 个 crate | 0 漏洞，0 警告 |
-| `contracts/embers-run`、`embers-mint`、`embers-sponsor`（链上） | `cargo audit` | 25 / 25 / 24 个 crate | 0 漏洞，0 警告 |
+| `contracts/embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`（链上） | `cargo audit` | 25 / 25 / 24 / 25 个 crate | 0 漏洞，0 警告 |
 | `contracts/tests`（仅测试，不发布） | `cargo audit` | 204 个 crate | 0 漏洞；ckb-testtool 依赖树里有 5 条警告（`paste` 不再维护；`faster-hex`、`lru`、`memmap2`、`rand 0.7` 存在 unsound） |
 | `game/`（网站） | `npm audit` | 416 个包 | 0 高危；23 个低危，同一个根源：`elliptic` 6.6.1 |
 | 仓库根目录（部署脚本） | `npm audit` | 141 个包 | 0 高危；5 个低危，同一根源 |
@@ -64,7 +68,7 @@
 
 ```bash
 (cd game && npm audit); npm audit
-for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/tests; do cargo audit -f $l/Cargo.lock; done
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 
 **第三方二进制。** `contracts/tests/deps/` 里的 xUDT 和 async-claim-lock 二进制是从测试网取下来的，数据哈希与已部署的代码 cell 一致，见 [deps/README](contracts/tests/deps/README.md)。

@@ -69,6 +69,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Verification | `embers-run`: opening checks the cards held; closing checks the tape's seed, out point and cards, replays it, and requires the exact result cell | `contracts/embers-run` |
 | Tokens and rewards | `embers-mint`: keyless minting of exactly what burned results earn | `contracts/embers-mint` |
 | Newcomers | `embers-sponsor` with fiber-claim-cell's async-claim-lock | `contracts/embers-sponsor` |
+| Duels | `embers-duel`: staked same-seed duels with commit and reveal; both tapes replayed on chain; the Duels screen | `contracts/embers-duel`, `game/src/ui/DuelScreen.tsx` |
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
 | UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
 | Deployment | GitHub Pages workflow; agent-oriented instructions | `.github/workflows/pages.yml`, `DEPLOY.md` |
@@ -76,7 +77,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 
 ### Not in this edition
 
-- Same-seed duels with card stakes, and card trading (an L1 sale lock, or Fiber payment with an L1 claim).
+- Card trading (an L1 sale lock, or Fiber payment with an L1 claim).
 - Mainnet, and limits on the sponsor pool.
 - Crafting cards from shards on chain (offline practice only).
 - Card faces in Chinese (the tooltips are bilingual).
@@ -100,6 +101,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 - C5. The mint cells and pool cells must come back unchanged; nobody can take their capacity or block them.
 - C6. A grant pays only its receiver, refunds only the sponsor, and needs no signature and no CKB.
 - C7. Scripts are referenced by data hash (`data2`), so a code hash names one ruleset.
+- C8. A duel's stakes move only with the duel; its seed is the match's block, recorded from `header_deps`; a tape is revealed only after both commit (or the window closes), must match its commitment, is replayed on chain, and the winner takes exactly both stakes.
 
 ### 5.3 Site and wallets
 
@@ -144,6 +146,7 @@ flowchart TB
 | A run opened, played, recorded and claimed on testnet through the site | Done: browser end-to-end, two players |
 | A wallet with 0 CKB goes from the grant to a claimed reward | Done: browser end-to-end |
 | The node refuses a forged result, an over-mint and a card not held | Done: error codes 14, 35, 16 |
+| A duel between two wallets on testnet, and the node refusing a commit for the other side, a copied tape and a resolution paying the loser | Done: codes 63, 71, 73 ([report](../reports/chain-duel-e2e.json)) |
 | The JoyID lock accepts the game's transactions | Done: open, close, claim on testnet |
 | JoyID's popup signs a run end to end with a real passkey | Manual check by the maintainer |
 | All tests pass | Done: engine and game tests run in CI before every publish; the script tests run locally (they need clang and the RISC-V target) |
@@ -153,7 +156,7 @@ flowchart TB
 
 | Risk | Handling |
 | --- | --- |
-| A player searches a public seed offline for the best line | Accepted in this edition; duels and time limits planned |
+| A player searches a public seed offline for the best line | Accepted for solo runs; in duels both sides get the same seed and the same windows |
 | The sponsor pool is drained | Testnet only; refill from the faucet; unclaimed grants return after 7 days |
 | JoyID changes its popup or cell deps | The game uses CCC's known scripts; the JoyID canary flags popup changes |
 | Testnet slowness | Progress panels show each step; runs can be resumed from chain |

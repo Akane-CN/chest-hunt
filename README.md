@@ -20,6 +20,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **The chain picks the seed.** A run opens as a cell. Its seed is the hash of the block that commits it plus the cell's out point, so nobody can choose the deck order, not even the game. The commission (the card a clean clear earns) is drawn from the same seed.
 - **Results are replayed, not trusted.** Closing a run puts its tape (about 200 bytes) in the witness. The script checks that the tape belongs to this run cell, replays every action, and accepts the result cell only if it matches the replay byte for byte. A whole run costs about 1 M cycles.
 - **Cards are tokens nobody can print.** Each Ledger card and the Ash shards are xUDT tokens. Their only minter is `embers-mint`, a lock that anyone may use without a signature, but only to mint exactly what the result cells burned in the same transaction earn, to the players they belong to. A run can bring only the cards the player's wallet holds.
+- **Duels with staked cards.** `embers-duel` lets two players stake Ledger cards on the same seed. Each commits a hash of their tape, then reveals it; the script replays both, and the winner takes both stakes. Nobody can copy a tape they have not seen, and nobody can change the seed.
 - **Newcomers need no CKB.** `embers-sponsor` lets any page turn a sponsor's pool cell into a claim cell paying 1,000 testnet CKB to a new player. The claim cell is fiber-claim-cell's async-claim-lock: it pays only the player, refunds only the sponsor after expiry, and takes its fee from itself. No signature is needed, and nothing is lost if nobody claims.
 - **No server.** The site is static: it talks to the public testnet RPC and to the player's wallet through the CCC connector (JoyID, MetaMask, UniSat, OKX and others).
 
@@ -30,6 +31,8 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 3. Press **Open on chain** and sign once. When the block lands, the run starts on its seed, and the commission shows.
 4. Play: select cards and **Play** or **Discard**; burn Embers to **Stoke**; shop at the Midnight Auction between fights. Settings → Animation speed ×4 speeds things up. **Menu → Abandon run** ends a run at once.
 5. On the result screen, press **Record and claim** and sign twice. The script replays your tape; the mint lock mints your reward. Each step links to the testnet explorer.
+
+**Duels:** title screen → **Duels**. Offer a stake (and the stake you want back), or accept a challenge; play the same seed as your rival, then **Commit**, **Reveal** and collect.
 
 No wallet? **Practice** mode is the same game, offline. **Tapes** replays and verifies any finished run.
 
@@ -43,6 +46,7 @@ flowchart LR
   D --> E["Claim<br/>burn result → embers-mint mints<br/>the card or shards"]
   G["Sponsor pool<br/>embers-sponsor"] -- "claim cell, no signature" --> H["New player's wallet"]
   H --> A
+  E -- "cards won" --> F["Duel · embers-duel<br/>stake cards, same seed<br/>commit → reveal (replayed) → winner takes both"]
 ```
 
 ## On testnet
@@ -52,6 +56,7 @@ flowchart LR
 | `embers-run` (type) | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
 | `embers-mint` (lock) | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
 | `embers-sponsor` (lock) | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a` | 17,592 B |
+| `embers-duel` (type and lock) | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | 60,344 B |
 
 Cell deps, token type hashes and the sponsor pool are in [contracts/deployments/testnet.json](contracts/deployments/testnet.json). Evidence, each on the testnet explorer:
 
@@ -59,18 +64,19 @@ Cell deps, token type hashes and the sponsor pool are in [contracts/deployments/
 | --- | --- |
 | A run cleared, its L1 card minted; the next run brought that L1 | [open](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [close](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [claim](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [open with L1](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
 | A wallet with 0 CKB: grant, then a run with its reward | [grant](https://testnet.explorer.nervos.org/transaction/0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778) · [claim the grant](https://testnet.explorer.nervos.org/transaction/0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f) · [reward](https://testnet.explorer.nervos.org/transaction/0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9) |
+| A duel: A stakes an L2, B stakes 2 shards, both play the same seed; the script replays both reveals; the winner takes both | [offer](https://testnet.explorer.nervos.org/transaction/0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de) · [accept](https://testnet.explorer.nervos.org/transaction/0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92) · [reveal A](https://testnet.explorer.nervos.org/transaction/0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c) · [reveal B](https://testnet.explorer.nervos.org/transaction/0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f) · [resolve](https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d) · [another duel B won](https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14) |
 | The JoyID lock accepting the game's layout (signature in witness 0, tape in witness 1) | [close](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
-The node refused, as it should: a forged result (script error 14), an over-mint (35), and a run bringing a card not held (16). Records: [reports/](reports/).
+The node refused, as it should: a forged result (script error 14), an over-mint (35), a run bringing a card not held (16), a commit in the other player's name (63), a copied tape (71), and a duel resolution paying the loser (73). Records: [reports/](reports/).
 
 ## Tests
 
 | Suite | Count | What |
 | --- | --- | --- |
-| Rules engine (`engine/`) | 16 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds |
-| Scripts in CKB-VM (`contracts/tests`) | 18 | Every accepted and refused shape of open, close, claim and grant, with the real xUDT and claim-lock binaries |
-| Game (`game/`) | 6 | Whole runs through the WebAssembly interface; every tape verifies |
-| Browser, on testnet | 3 scripts | Two players' runs; a 0-CKB newcomer; the JoyID popup up to its gate |
+| Rules engine (`engine/`) | 19 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking |
+| Scripts in CKB-VM (`contracts/tests`) | 27 | Every accepted and refused shape of open, close, claim, grant and duel, with the real xUDT and claim-lock binaries |
+| Game (`game/`) | 10 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking |
+| Browser, on testnet | 4 scripts | Two players' runs; a 0-CKB newcomer; a duel between two wallets; the JoyID popup up to its gate |
 
 Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). A competent bot clears about 52% of runs with no Ledger cards and about 78% with three; see [RULES §15](docs/RULES.md).
 
@@ -93,7 +99,7 @@ Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). 
 ## Limits
 
 - **Testnet only.** The sponsor pool has no per-player limit; that is fine on testnet and would need one on mainnet.
-- **A seed can be searched.** A player can replay a run's public seed offline before closing it. The result is still exactly what the tape says, but the best line can be found. Same-seed duels and time limits are the planned answer.
+- **A solo seed can be searched.** A player can replay a solo run's public seed offline before closing it. The result is still exactly what the tape says, but the best line can be found. In a duel both players get the same seed and the same time, so there the search is fair.
 - **JoyID's popup is tested by hand.** It rejects automated (virtual) passkeys. The on-chain JoyID lock is tested automatically and accepts the game's transactions.
 - **Card art is in English only.** Card names and texts appear in Chinese in the tooltips, and everything else in the game is in both languages.
 
