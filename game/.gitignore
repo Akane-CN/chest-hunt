@@ -1,5 +1,4 @@
-# Copied in by `npm run sync` from engine/ and art/out/
-public/embers.wasm
+# Copied in by `npm run sync` from art/out/ (public/embers.wasm is committed: see scripts/sync-assets.mjs)
 public/atlas.png
 public/atlas.json
 public/bg/

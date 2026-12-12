@@ -1,0 +1,245 @@
+[English](DEPLOY.md) | 中文
+
+# 部署余烬（写给 AI Agent 的说明）
+
+你要部署的是**余烬（Embers）**：一个对局结果在 CKB 上验证的卡牌构筑游戏。部署分两半：
+
+- **链上（CKB 测试网）：** 三个脚本，外加一个给新玩家的赞助池。
+- **链下：** 一个静态网站。没有服务器、没有数据库、没有 API key：页面直接连公共测试网 RPC 和玩家的钱包。
+
+按顺序完成各步，每一步都写了怎么检查，检查通过再往下走。最后按[汇报](#汇报)一节报告。
+
+## 选择范围
+
+- **只部署网站：** 使用测试网上已有的脚本：跳过第 3–4 步，`contracts/deployments/testnet.json` 保持不变。不需要 CKB。
+- **全部部署（默认）：** 部署自己的一套脚本，给自己的赞助池注资，再发布连接这套脚本的网站。约需 125,000 测试网 CKB，可以从水龙头免费领取（第 2 步）。
+
+除非用户只要网站，否则做全部部署。
+
+## 0. 环境要求
+
+| 工具 | 版本 | 用途 |
+| --- | --- | --- |
+| git | 2.42 或更新 | 仓库使用 SHA-256 对象格式 |
+| Node.js | 22 | 游戏和部署脚本 |
+| Rust | stable，带 `riscv64imac-unknown-none-elf` 和 `wasm32-unknown-unknown` 两个 target | 引擎和脚本 |
+| clang 和 llvm-ar | 18 | `ckb-std` 要为 RISC-V 编译少量 C 代码 |
+| Chromium 加 Playwright | 任意 | 可选，用于浏览器测试 |
+
+```bash
+rustup target add riscv64imac-unknown-none-elf wasm32-unknown-unknown
+```
+
+如果出站 HTTPS 要经过代理，在 Node 命令前加 `NODE_USE_ENV_PROXY=1`。
+
+## 1. 获取代码、构建、测试
+
+```bash
+git clone https://github.com/Akane-CN/embers && cd embers
+```
+
+如果要用 GitHub Pages 发布到用户自己的账号下，先 fork 仓库，再克隆 fork，后面的命令相同。
+
+构建并测试规则引擎：
+
+```bash
+(cd engine && cargo test --release -p embers-core && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
+```
+
+构建三个脚本（每个 `.cargo/config.toml` 都已把 C 编译器指向 clang）：
+
+```bash
+for s in embers-run embers-mint embers-sponsor; do (cd contracts/$s && cargo build --release) || break; done
+```
+
+在 CKB-VM 里跑脚本测试：
+
+```bash
+(cd contracts/tests && cargo test --release)
+```
+
+安装并测试根目录脚本和游戏：
+
+```bash
+npm ci
+(cd game && npm ci && npm test)
+```
+
+**检查：**
+- 引擎 16 项、脚本 18 项、游戏 6 项测试全部通过；
+- 三个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
+
+## 2. 测试网私钥和测试网 CKB（仅全部部署）
+
+在仓库之外创建私钥。永远不要提交它、打印它或粘贴到任何地方：
+
+```bash
+npx tsx scripts/chain/new-key.mts ~/.embers/testnet.key
+```
+
+```bash
+export TESTNET_KEY_FILE=~/.embers/testnet.key
+```
+
+查看地址和余额：
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/address.mts
+```
+
+从公共测试网水龙头给这个地址注资。每次领取 10,000 CKB，每个地址每月有上限：
+
+```bash
+ADDR=$(NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/address.mts | awk '/^address/{print $2}')
+for i in $(seq 1 13); do curl -s -X POST https://faucet-api.nervos.org/claim_events -H 'content-type: application/json' --data "{\"claim_event\":{\"address_hash\":\"$ADDR\",\"amount\":\"10000\"}}" >/dev/null; done
+```
+
+查看剩余额度：
+
+```bash
+curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
+```
+
+**检查：** 余额达到约 125,000 CKB。领取通常几分钟内到账。
+
+CKB 的用途：
+
+| 项目 | CKB |
+| --- | --- |
+| `embers-run` 和 `embers-mint` 的代码 Cell | 约 72,600 |
+| 7 个铸币 Cell | 约 750 |
+| `embers-sponsor` 的代码 Cell | 约 17,700 |
+| 赞助池（默认 3 × 10,000） | 30,000 |
+| 端到端测试 | 约 2,000 |
+
+代码 Cell 每字节占 1 CKB。想少花一些，第 3 步给池子注资时用小一点的数额。
+
+## 3. 链上部署（仅全部部署）
+
+部署 `embers-run` 和 `embers-mint`，并为每种代币创建一个铸币 Cell：
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy.mts
+```
+
+部署 `embers-sponsor` 并给池子 Cell 注资。参数是池子数量和每个池子的 CKB：
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 3 10000
+```
+
+两个脚本都会等交易上链，并写入 `contracts/deployments/testnet.json`，游戏就是按这个文件构建的。被替换的旧记录保存在 `previous` 下。
+
+脚本按二进制的 data hash 引用，而不是 type id。如果你构建出的二进制与原版字节完全相同，code hash 就和原版一样：你的代码 Cell 只是多出来的副本，你的铸币 Cell 铸的也是同一批代币。这是预期行为，因为脚本里没有任何私钥。换一套工具链构建，hash 会不同，代币也就各自独立。赞助池则总是你自己的：池子的 args 里带着你的 lock hash。
+
+**检查：**
+- `contracts/deployments/testnet.json` 里有 `run`、`mint`、`tokens`（7 项）和 `sponsor`；
+- 脚本打印的每个交易链接，在 https://testnet.explorer.nervos.org 上都显示已上链（committed）。
+
+## 4. 链上验证（仅全部部署）
+
+用游戏自己的引擎在测试网上连续打局，直到赢到一张账本卡，再带这张卡开一局：
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/e2e.mts
+```
+
+过程中节点必须拒绝三笔错误交易：伪造的结果（脚本错误码 14）、超额铸币（35）、不持有的卡（16）。
+
+**检查：**
+- 脚本最后打印代币余额；
+- `reports/chain-e2e.json` 里列出了开局、结束、领奖交易。
+
+可选：检查 JoyID lock 是否接受游戏的交易结构。脚本像 JoyID 原生密钥那样用 P-256 密钥签名：
+
+```bash
+JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/joyid-lock.mts
+```
+
+## 5. 构建并发布网站
+
+```bash
+(cd game && npm run build)
+```
+
+产物 `game/dist/` 是普通的静态文件夹，可以放在任何静态托管、任何路径下。
+
+用 **GitHub Pages** 发布时，使用仓库自带的工作流 `.github/workflows/pages.yml`：
+1. 在仓库设置里，把 **Pages → Build and deployment → Source** 设为 **GitHub Actions**。如果你的工具能调用 GitHub API，下面这条命令效果相同：
+
+   ```bash
+   gh api -X POST repos/OWNER/REPO/pages -f build_type=workflow
+   ```
+
+2. 推送到 `main`，或手动运行 “Pages” 工作流。它会构建引擎和游戏、跑测试，并把 `game/dist` 发布到 `https://OWNER.github.io/REPO/`。
+3. 先提交更新后的 `contracts/deployments/testnet.json`，网站才会用你部署的脚本。
+
+工作流用普通的 `git` 克隆，因为 `actions/checkout` 拉不了 SHA-256 仓库。
+
+**检查：**
+- 网站能打开；
+- 标题页显示 “Connect wallet (testnet)”；
+- 在黑色账本里，CKB 不足的钱包会出现**领取新手赞助**。
+
+## 6. 浏览器测试（可选）
+
+测试构建会加入一个钩子，用私钥文件代替钱包签名：
+
+```bash
+(cd game && npm run build:test)
+```
+
+在后台启动预览：
+
+```bash
+(cd game && npx vite preview --outDir dist-test --port 4174 &)
+```
+
+用已注资的私钥跑两局：开局、打完、记录、领奖：
+
+```bash
+(cd game && TESTNET_KEY_FILE=$TESTNET_KEY_FILE node tests/e2e/chain-ui.cjs)
+```
+
+一个没有 CKB 的全新玩家：先领新手赞助，再打一局：
+
+```bash
+npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
+```
+
+```bash
+(cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key node tests/e2e/newcomer.cjs)
+```
+
+JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。`tests/e2e/joyid-canary.cjs` 检查到这道门为止的所有环节。
+
+## 汇报
+
+告诉你的用户：
+
+- 网站地址；
+- `embers-run`、`embers-mint`、`embers-sponsor` 的 code hash，以及部署它们的交易（见 `contracts/deployments/testnet.json`）；
+- 赞助池：几个 Cell，各多少 CKB；
+- 第 4 步那一局的交易（见 `reports/chain-e2e.json`）；
+- 任何失败的步骤，附上输出。
+
+## 排错
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| `failed to find tool "riscv64-unknown-elf-gcc"` | 没装 clang。安装 clang 18 和 llvm-ar-18，`.cargo/config.toml` 用的就是这两个名字。 |
+| CKB-VM 报 `InvalidInstruction` | 用到了 CKB-VM 不支持的原子指令。脚本本身已避开它们；不要改 target，也不要加入克隆 `bytes::Bytes` 的代码。 |
+| `Resolve failed Unknown(OutPoint(...))` | cell dep 过期了。改用 CCC 的已知脚本（`client.getKnownScript`），不要写死。 |
+| 水龙头领取不到账 | 这个地址本月额度用完了。换一把私钥，或者把池子开小一点。 |
+| Pages 构建在 checkout 一步失败 | 有人把 `actions/checkout` 加回来了。保留 `git clone` 那一步。 |
+| Node 的网络请求卡住或被拒 | 在代理环境下设置 `NODE_USE_ENV_PROXY=1`。 |
+
+## 不碰这些，只调 UI
+
+```bash
+cd game && npm ci && npm run dev
+```
+
+只需要 Node。引擎（`public/embers.wasm`）已提交进仓库，不需要 Rust，也不需要网络。
+
+`npm run dev:mock` 还会模拟钱包和链，链上相关的界面也能离线调。见 [game/README.zh-CN.md](game/README.zh-CN.md#调试界面)。

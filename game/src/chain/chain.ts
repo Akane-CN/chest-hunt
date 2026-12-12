@@ -4,6 +4,12 @@
 
 import { ccc } from "@ckb-ccc/connector-react";
 import deployment from "../../../contracts/deployments/testnet.json";
+import { mock } from "./mock";
+
+/** Simulated chain for UI work: `npm run dev:mock`, or `?mockchain` / `?mockchain=rich` in the URL. */
+export const MOCK =
+  import.meta.env.VITE_MOCK_CHAIN === "1" || (typeof location !== "undefined" && new URLSearchParams(location.search).has("mockchain"));
+export { mock };
 
 export const EXPLORER = "https://testnet.explorer.nervos.org";
 export const FAUCET = "https://faucet.nervos.org";
@@ -18,7 +24,7 @@ const deps = [dep(deployment.run.cellDep), dep(deployment.mint.cellDep), dep(dep
 export const runType = ccc.Script.from({ codeHash: deployment.run.codeHash, hashType: "data2", args: deployment.run.args });
 const mintLock = (t: number) => ccc.Script.from({ codeHash: deployment.mint.codeHash, hashType: "data2", args: deployment.tokens[t].mintLockArgs });
 export const tokenType = (t: number) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: "type", args: deployment.tokens[t].mintLockHash });
-export const txLink = (hash: string) => `${EXPLORER}/transaction/${hash}`;
+export const txLink = (hash: string) => (MOCK ? "#mock-transaction" : `${EXPLORER}/transaction/${hash}`);
 
 let signer: ccc.Signer | null = null;
 const listeners = new Set<() => void>();
@@ -35,6 +41,7 @@ export const onSignerChange = (f: () => void) => {
 
 /** Whether the network is reachable from this page (it is not inside sandboxed hosts). */
 export async function reachable(): Promise<boolean> {
+  if (MOCK) return true;
   try {
     await Promise.race([client.getTip(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]);
     return true;
@@ -64,6 +71,7 @@ async function collect(lock: ccc.Script, type: ccc.Script | undefined) {
 }
 
 export async function readAccount(): Promise<Account | null> {
+  if (MOCK) return mock.readAccount();
   if (!signer) return null;
   const { script: lock } = await signer.getRecommendedAddressObj();
   const address = await signer.getRecommendedAddress();
@@ -122,6 +130,7 @@ export function runCellData(lockHash: string, loadout: number[]) {
 
 /** Opens a run on chain; the Ledger cards it brings pass through from the player's token cells. */
 export async function openRun(loadout: number[], progress: Progress) {
+  if (MOCK) return mock.openRun(runCellData((await mock.readAccount())!.lockHash, loadout), progress);
   if (!signer) throw new Error("no wallet");
   progress("build");
   const { script: lock } = await signer.getRecommendedAddressObj();
@@ -140,6 +149,7 @@ export async function openRun(loadout: number[], progress: Progress) {
 
 /** Closes a run: run cell in, result cell out, the tape in the run cell's witness. */
 export async function closeRun(openTx: string, blockHash: string, tape: Uint8Array, resultData: string, progress: Progress) {
+  if (MOCK) return mock.closeRun(openTx, resultData, progress);
   if (!signer) throw new Error("no wallet");
   progress("build");
   const { script: lock } = await signer.getRecommendedAddressObj();
@@ -159,6 +169,7 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
 
 /** Claims a result: burns it, spends the token's mint cell (given back) and mints the payout. */
 export async function claim(result: CellRef, token: number, amount: bigint, progress: Progress) {
+  if (MOCK) return mock.claim(result, token, amount, progress);
   if (!signer) throw new Error("no wallet");
   progress("build");
   const { script: lock } = await signer.getRecommendedAddressObj();
@@ -187,6 +198,7 @@ export async function claim(result: CellRef, token: number, amount: bigint, prog
 
 /** The block that committed a transaction (the seed source of a run opened by it). */
 export async function blockOf(txHash: string) {
+  if (MOCK) return mock.blockOf(txHash);
   const res = await client.getTransaction(txHash);
   if (!res?.blockHash) throw new Error("transaction not committed");
   return res.blockHash;
@@ -225,6 +237,7 @@ export const grantAmount = () => (sponsor ? BigInt(sponsor.grant) : 0n);
  *    the claim lock takes the fee out of the cell itself.
  */
 export async function requestGrant(onStep: (i: number, state: "active" | "done", hash?: string) => void) {
+  if (MOCK) return mock.requestGrant(onStep);
   if (!signer || !sponsor) throw new Error("no wallet or no sponsor");
   const { script: lock } = await signer.getRecommendedAddressObj();
   const grant = BigInt(sponsor.grant);

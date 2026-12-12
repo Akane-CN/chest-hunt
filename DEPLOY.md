@@ -1,0 +1,245 @@
+English | [中文](DEPLOY.zh-CN.md)
+
+# Deploying Embers (instructions for an AI agent)
+
+You are deploying **Embers**, a deck-building game whose runs are verified on CKB. The deployment has two halves:
+
+- **On chain (CKB testnet):** three scripts, plus a sponsor pool for new players.
+- **Off chain:** one static website. There is no server, no database and no API key: the page talks to the public testnet RPC and to the player's wallet.
+
+Work through the steps in order. Each step says how to check it before you go on. Report the items in [Report back](#report-back) at the end.
+
+## Pick the scope
+
+- **Site only.** Use the scripts already on testnet: skip steps 3–4 and keep `contracts/deployments/testnet.json` as it is. No CKB is needed.
+- **Everything (default).** Deploy your own copies of the scripts and fund your own sponsor pool, then publish the site against them. Needs about 125,000 testnet CKB, which is free from the faucet (step 2).
+
+Do the full deployment unless your user asked for site only.
+
+## 0. Requirements
+
+| Tool | Version | For |
+| --- | --- | --- |
+| git | 2.42 or newer | the repository uses the SHA-256 object format |
+| Node.js | 22 | the game, the deploy scripts |
+| Rust | stable, with targets `riscv64imac-unknown-none-elf` and `wasm32-unknown-unknown` | the engine and the scripts |
+| clang and llvm-ar | 18 | `ckb-std` compiles some C for RISC-V |
+| Chromium with Playwright | any | optional, for the browser tests |
+
+```bash
+rustup target add riscv64imac-unknown-none-elf wasm32-unknown-unknown
+```
+
+If outbound HTTPS goes through a proxy, prefix Node commands with `NODE_USE_ENV_PROXY=1`.
+
+## 1. Get the code, build and test it
+
+```bash
+git clone https://github.com/Akane-CN/embers && cd embers
+```
+
+To publish with GitHub Pages under your user's account, fork the repository first and clone the fork. The commands are the same.
+
+Build and test the rules engine:
+
+```bash
+(cd engine && cargo test --release -p embers-core && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
+```
+
+Build the three scripts. Every `.cargo/config.toml` already points the C compiler at clang:
+
+```bash
+for s in embers-run embers-mint embers-sponsor; do (cd contracts/$s && cargo build --release) || break; done
+```
+
+Run the script tests in CKB-VM:
+
+```bash
+(cd contracts/tests && cargo test --release)
+```
+
+Install and test the root scripts and the game:
+
+```bash
+npm ci
+(cd game && npm ci && npm test)
+```
+
+**Check:**
+- 16 engine tests, 18 script tests and 6 game tests pass.
+- The three binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
+
+## 2. A testnet key and testnet CKB (full deployment only)
+
+Create a key outside the repository. Never commit it, print it or paste it anywhere:
+
+```bash
+npx tsx scripts/chain/new-key.mts ~/.embers/testnet.key
+```
+
+```bash
+export TESTNET_KEY_FILE=~/.embers/testnet.key
+```
+
+Print the address and balance:
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/address.mts
+```
+
+Fund the address from the public testnet faucet. It gives 10,000 CKB per claim, with a monthly limit per address:
+
+```bash
+ADDR=$(NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/address.mts | awk '/^address/{print $2}')
+for i in $(seq 1 13); do curl -s -X POST https://faucet-api.nervos.org/claim_events -H 'content-type: application/json' --data "{\"claim_event\":{\"address_hash\":\"$ADDR\",\"amount\":\"10000\"}}" >/dev/null; done
+```
+
+Check the remaining allowance:
+
+```bash
+curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
+```
+
+**Check:** the balance reaches about 125,000 CKB. Claims arrive within a few minutes.
+
+What the CKB pays for:
+
+| Item | CKB |
+| --- | --- |
+| Code cells for `embers-run` and `embers-mint` | about 72,600 |
+| 7 mint cells | about 750 |
+| Code cell for `embers-sponsor` | about 17,700 |
+| Sponsor pools (default: 3 × 10,000) | 30,000 |
+| End-to-end test | about 2,000 |
+
+Code cells cost one CKB per byte. To spend less, fund smaller pools in step 3.
+
+## 3. Deploy on chain (full deployment only)
+
+Deploy `embers-run` and `embers-mint`, and create one mint cell for each token:
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy.mts
+```
+
+Deploy `embers-sponsor` and fund the pool cells. The arguments are the number of pools and the CKB in each:
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 3 10000
+```
+
+Both scripts wait until their transactions commit, and write `contracts/deployments/testnet.json`. The game is built against that file. The record it replaces is kept under `previous`.
+
+Scripts are referenced by the data hash of the binary, not by type id. If your build is byte-identical to the original, your code hashes equal the original ones: your code cells are extra copies, and your mint cells mint the same tokens. That is expected, because the scripts hold no keys. A different toolchain gives different hashes and separate tokens. The sponsor pool is always yours: its args carry your lock hash.
+
+**Check:**
+- `contracts/deployments/testnet.json` has `run`, `mint`, `tokens` (7 entries) and `sponsor`.
+- Every transaction link the scripts printed shows "committed" on https://testnet.explorer.nervos.org.
+
+## 4. Verify on chain (full deployment only)
+
+Play runs on testnet with the game's own engine until one of them wins a Ledger card, then open a run that brings that card:
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/e2e.mts
+```
+
+The node must refuse three bad transactions along the way: a forged result (script error 14), an over-mint (35) and a card not held (16).
+
+**Check:**
+- The script ends with token balances.
+- `reports/chain-e2e.json` lists the open, close and claim transactions.
+
+Optional: check that the JoyID lock accepts the game's transaction layout. The script signs with a P-256 key, as a JoyID native key does:
+
+```bash
+JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/joyid-lock.mts
+```
+
+## 5. Build and publish the site
+
+```bash
+(cd game && npm run build)
+```
+
+The result is a plain static folder, `game/dist/`. Serve it from any static host, under any path.
+
+To publish with **GitHub Pages**, use the included workflow `.github/workflows/pages.yml`:
+1. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. If your tools can call the GitHub API, this does the same:
+
+   ```bash
+   gh api -X POST repos/OWNER/REPO/pages -f build_type=workflow
+   ```
+
+2. Push to `main`, or run the "Pages" workflow by hand. It builds the engine and the game, runs the tests, and publishes `game/dist` at `https://OWNER.github.io/REPO/`.
+3. Commit the updated `contracts/deployments/testnet.json` first, so that the site uses your scripts.
+
+The workflow clones with plain `git`, because `actions/checkout` cannot fetch a SHA-256 repository.
+
+**Check:**
+- The site loads.
+- The title page shows "Connect wallet (testnet)".
+- In the Black Ledger, a wallet with too little CKB is offered the **starter grant**.
+
+## 6. Browser tests (optional)
+
+The test build adds a hook that signs with a key file instead of a wallet:
+
+```bash
+(cd game && npm run build:test)
+```
+
+Serve it in the background:
+
+```bash
+(cd game && npx vite preview --outDir dist-test --port 4174 &)
+```
+
+Two runs with your funded key: open, play, record, claim:
+
+```bash
+(cd game && TESTNET_KEY_FILE=$TESTNET_KEY_FILE node tests/e2e/chain-ui.cjs)
+```
+
+A brand-new player with no CKB: starter grant, then a run:
+
+```bash
+npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
+```
+
+```bash
+(cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key node tests/e2e/newcomer.cjs)
+```
+
+The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that gate.
+
+## Report back
+
+Tell your user:
+
+- the site URL;
+- the code hashes of `embers-run`, `embers-mint` and `embers-sponsor`, and the transactions that deployed them (from `contracts/deployments/testnet.json`);
+- the sponsor pool: how many cells, and how much CKB;
+- the transactions of the step 4 run (from `reports/chain-e2e.json`);
+- anything that failed, with its output.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `failed to find tool "riscv64-unknown-elf-gcc"` | clang is missing. Install clang 18 and llvm-ar-18; the `.cargo/config.toml` files expect those names. |
+| `InvalidInstruction` from CKB-VM | Atomic instructions, which CKB-VM lacks. The scripts avoid them; do not change the target or add code that clones `bytes::Bytes`. |
+| `Resolve failed Unknown(OutPoint(...))` | A stale cell dep. Use CCC's known scripts (`client.getKnownScript`) instead of hard-coded ones. |
+| Faucet claims do not arrive | The monthly limit per address is reached. Use another key, or smaller pools. |
+| Pages build fails at checkout | `actions/checkout` was put back. Keep the `git clone` step. |
+| Node fetch hangs or is refused | Set `NODE_USE_ENV_PROXY=1` behind a proxy. |
+
+## Working on the UI without any of this
+
+```bash
+cd game && npm ci && npm run dev
+```
+
+This needs Node only. The engine (`public/embers.wasm`) is committed, so neither Rust nor a network is required.
+
+`npm run dev:mock` also simulates the wallet and the chain, so the on-chain screens can be worked on offline. See [game/README.md](game/README.md#working-on-the-ui).

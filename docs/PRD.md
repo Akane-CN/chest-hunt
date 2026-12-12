@@ -1,207 +1,163 @@
 English | [中文](PRD.zh-CN.md)
 
-# Chest Hunt: Competition Requirements Document
+# Embers: Product Requirements (competition edition)
 
-- Version: v0.1 (competition edition)
-- Date: 2026-12-08
-- Maintainer: Akane / Akane-CN
-- Drafted by: Claude at the maintainer's request; pending the maintainer's confirmation.
-- Submission deadline: 2026-12-15. An online hackathon: judges score first, and selected entries are then shown to the public.
-- The name "Chest Hunt" is provisional.
+- Version: v1.0, 2026-12-12; matches what is deployed.
+- Maintainer: Akane / Akane-CN. Drafted by Claude at the maintainer's request.
+- Event: an online CKB hackathon, submissions due 2026-12-15. Judges score first; selected entries are then shown to the public. The submission is this repository and the site URL.
+- History: the repository began as *Chest Hunt*, which proved the claim-cell mechanism with Fiber ([archived requirements](archive/chest-hunt-PRD.md)).
 
 ## 1. In one sentence
 
-**The official side slips an "unopened chest" into your hands: you need nothing in advance, no CKB and no Fiber channel, and opening it pays you for real; leave it unopened and the chest flies back to the official treasury when it expires.**
+**A deck-building card game in which you spend your own Embers to get through, and every run is replayed and paid out on CKB, so neither the game nor the player can cheat the result.**
 
-Underneath are Fiber hold invoices plus fiber-claim-cell's on-chain claim (claim cell). The chest is just the wrapper.
+Judges should leave remembering three things:
 
-The whole entry should make the judges remember two things:
-
-1. **A newcomer who has prepared nothing can still receive a Fiber payment.**
-2. **Money nobody claims returns to the payer by itself, with no custodian in between.**
+1. The browser and the chain run the **same Rust engine**, so a run's result is a fact anyone can recompute.
+2. Reward cards are **tokens no one can print**: a keyless script mints exactly what verified results earn.
+3. A newcomer with **no CKB at all** can start, through a claim cell that pays only them and returns to the sponsor if unclaimed.
 
 ## 2. Constraints and decisions
 
-| Item | Decision |
+| Topic | Decision |
 | --- | --- |
-| Network | CKB testnet only; the tokens have no value, and the page must say so prominently |
-| Development approach | Build in public: publish the URL early in development and keep updating it |
-| Anti-abuse | None. For now anyone is welcome to farm chests |
-| Token budget | No cap on testnet tokens |
-| Chest sources | Project pages and docs, the testnet chain, and invitations: all three are needed; community posts are used to bring in players |
-| Demo video | Not planned |
-| Uptime | Stay online from the day it goes public until judging and the public showcase are over |
+| Network | CKB testnet only; no real value |
+| Genre | Poker-hand deck-builder with Chips × Mult scoring. Original rules, cards, numbers and art; the setting comes from the *Cinder Ledger* design document |
+| Core idea | Embers are life and money at once: burn them to get stronger, spend them at the auction, pay with them when you fall short |
+| Engine | Rust, `no_std`, integers only, one crate compiled to WebAssembly and to RISC-V |
+| Randomness | From the chain: the block hash of the run-opening transaction plus the run cell's out point |
+| Cards | Fungible xUDT tokens, one per Ledger card kind (6) plus Ash shards |
+| Rewards | Declared by a commission drawn from the seed; paid by burning the verified result |
+| Newcomers | A sponsor pool hands out claim cells; no signature, no CKB needed |
+| Hosting | A static site; no server, no database, no API key |
+| Wallets | The CCC connector: JoyID, MetaMask, UniSat, OKX and others; private keys only in tests |
+| Languages | Everything in English and Chinese |
+| License | Apache 2.0 |
 
-## 3. Player flow
+## 3. Users and flows
 
-### 3.1 First visit
+### 3.1 A judge (about 3 minutes)
 
-1. Open the URL; the page generates a new wallet locally in the browser, with nothing to install and no sign-up.
-2. The page signs once with this wallet and registers with the LSP in the background to be able to receive payments (the fiber-claim-cell flow; invisible to the player).
-3. Immediately hand out a first "starter chest", so the player experiences a full opening within 30 seconds.
+Open the site → connect a wallet → take the starter grant if needed → open a run on chain → play or abandon it → record and claim → follow the explorer links. The README's "Try it in three minutes" section is the script.
 
-Optional: connect an existing JoyID or MetaMask. The code for this is already written in fiber-claim-cell but has never been connected to a real wallet; listed as P1.
+### 3.2 A new player with no CKB
 
-### 3.2 Finding a chest
+1. Connects JoyID; the Black Ledger shows 0 CKB and no cards.
+2. Presses **Get a starter grant**: a pool cell becomes a claim cell paying 1,000 CKB to them, and the page claims it with a preimage only it knows. No signature.
+3. Plays like everyone else.
 
-The player finds a chest code on a page, in the docs or on chain, and enters or clicks it on the page; the official treasury immediately pays them, and the money is locked. The player sees a glowing chest with a countdown on it.
+### 3.3 A returning player
 
-### 3.3 Opening
+The Black Ledger shows the wallet's card tokens; up to three can be brought (each raises every Due by 5%). Runs opened but not finished, and results not yet claimed, are listed with **Play** and **Claim**. An open run can be played from any device, from its seed.
 
-Click "Open"; the page submits the claim transaction on chain by itself. Claiming needs no signature and does not require the player to hold any CKB. Once received, the amount and a block explorer link are shown.
+### 3.4 Someone with no wallet
 
-### 3.4 The chest flies back
+**Practice** is the same game offline, with a local collection. **Tapes** replays and verifies any run.
 
-If the countdown ends and the chest is still unopened, it "flies back" to the official treasury: the claim cell on chain is refunded to the LSP, the official locked payment is cancelled, and the money returns to the treasury along the original path. Both the player page and the site-wide feed show this, with the on-chain records attached.
+### 3.5 Someone who wants their own deployment
 
-### 3.5 Invitations
+They paste one line from the README to their AI agent, which follows [DEPLOY.md](../DEPLOY.md): build, test, fund a testnet key from the faucet, deploy the scripts and the sponsor pool, run the end-to-end checks, and publish the site.
 
-Every player has their own invitation link. After an invitee opens their first chest successfully, the inviter and the invitee each get an "invitation chest".
+## 4. Scope
 
-## 4. Three kinds of chests
+### Delivered
 
-| Type | Where it is hidden | How to find it | Claims per player |
-| --- | --- | --- | --- |
-| Docs chest | Project pages, documentation, devlogs | Read the paragraphs that explain the mechanism; a chest code or a clickable chest is hidden in them | Once per code per player |
-| On-chain chest | The data field of a specific Cell on testnet | Follow the clues to that Cell in a block explorer and read out the chest code | Once per code per player |
-| Invitation chest | Invitation link | Issued automatically after the invitee's first successful opening | Unlimited |
+| Area | What | Where |
+| --- | --- | --- |
+| Game | Nine fights over three nights, three Wardens with rules, the Midnight Auction (pages, arcana, rerolls, debt), seals, debt and pollution, hand levels; replay and tape verification; keyboard play | `game/`, `docs/RULES.md` |
+| Engine | Deterministic rules, tape format, cell layouts, payouts; simulator for balance | `engine/` |
+| Verification | `embers-run`: opening checks the cards held; closing checks the tape's seed, out point and cards, replays it, and requires the exact result cell | `contracts/embers-run` |
+| Tokens and rewards | `embers-mint`: keyless minting of exactly what burned results earn | `contracts/embers-mint` |
+| Newcomers | `embers-sponsor` with fiber-claim-cell's async-claim-lock | `contracts/embers-sponsor` |
+| Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
+| UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, `?mockchain`) | `game/` |
+| Deployment | GitHub Pages workflow; agent-oriented instructions | `.github/workflows/pages.yml`, `DEPLOY.md` |
+| Evidence | Testnet transactions for every flow; reports; devlog | `reports/`, `docs/devlog/` |
 
-Additional rules:
+### Not in this edition
 
-- **Rarity.** Chest amounts come in tiers: Common 100 CKB, Rare 500 CKB, Legendary 2000 CKB; each chest code maps to a fixed tier. The minimum is 100 CKB because a receiving output needs at least 61 CKB of occupied capacity.
-- **Continuous new content.** During build in public, docs chests are updated along with the devlogs, and new clues for on-chain chests are announced in the community regularly, giving players a reason to come back.
-- **Explaining the mechanism.** The text next to a docs chest is the explanation of hold invoices and claim cells, so hunting for chests is the process of understanding the entry.
+- Same-seed duels with card stakes, and card trading (an L1 sale lock, or Fiber payment with an L1 claim).
+- Mainnet, and limits on the sponsor pool.
+- Crafting cards from shards on chain (offline practice only).
+- Card faces in Chinese (the tooltips are bilingual).
 
-## 5. Pages
+## 5. Requirements
 
-| Page | Content |
-| --- | --- |
-| Home / My chests | Wallet address, unopened chests (with countdown), opened chests, balance, invitation link, chest code input |
-| Site-wide feed | Official treasury view: balance, coins flying out, glowing unopened chests, chests that just flew back; a scrolling list of the latest events (abbreviated addresses) |
-| Leaderboard | Chests opened, amount received, players invited |
-| How it works | Uses chests to explain hold invoices and claim cells; also a hiding place for docs chests |
-| Data and evidence | Statistics and per-transaction on-chain records for the judges (Section 9) |
-| Devlog | Build-in-public updates; also hides docs chests |
+### 5.1 Game
 
-Mobile first; desktop must also work.
+- G1. A run is fully determined by its seed, its starting cards and its actions; the engine uses no clock and no ambient randomness.
+- G2. Every action is recorded on a tape; a tape replays to the same result in the browser, the simulator and CKB-VM.
+- G3. An illegal action makes the whole tape invalid.
+- G4. The commission is drawn from the seed: Common 70%, Rare 25%, Legendary 5%.
+- G5. Balance: a competent bot clears about half of runs with no cards, and about three quarters with three.
 
-## 6. Architecture and reuse
+### 5.2 On chain
 
+- C1. Opening a run checks that the player holds every card it brings.
+- C2. Closing a run checks the seed source (the header in `header_deps`, the out point), the cards and the rules version; it replays the tape and accepts only the exact result cell.
+- C3. A run cell cannot disappear without its result; a result cell cannot exist without a closed run.
+- C4. Minting happens only by burning result cells, for exactly the payout, to the player.
+- C5. The mint cells and pool cells must come back unchanged; nobody can take their capacity or block them.
+- C6. A grant pays only its receiver, refunds only the sponsor, and needs no signature and no CKB.
+- C7. Scripts are referenced by data hash (`data2`), so a code hash names one ruleset.
+
+### 5.3 Site and wallets
+
+- W1. Works with any wallet the CCC connector offers. The signature goes in witness 0 on a plain cell, and the tape in the run cell's own witness.
+- W2. Every chain action shows build, sign, send and wait steps, with an explorer link and a readable error.
+- W3. A page that cannot reach the network falls back to practice and links to the hosted build.
+- W4. The UI can be worked on with Node only, including the on-chain screens (simulated chain).
+
+## 6. Architecture
+
+```mermaid
+flowchart TB
+  subgraph Browser["Static site"]
+    UI["React + PixiJS"] --> WASM["Rust engine (WebAssembly)"]
+    UI --> CCC["CCC connector: JoyID, MetaMask, …"]
+  end
+  CCC --> RPC["CKB testnet RPC"]
+  subgraph Chain["CKB testnet"]
+    RUN["embers-run (type)<br/>same Rust engine, RISC-V"]
+    MINT["embers-mint (lock)<br/>owner of the xUDT cards"]
+    SP["embers-sponsor (lock)"] --> CL["async-claim-lock<br/>(fiber-claim-cell)"]
+  end
+  RPC --> Chain
 ```
-Official treasury node (fnn) ──Fiber channel──▶ LSP node (fnn) + LSP service (fiber-claim-cell)
-        ▲                                                │
-        │ send_payment                                   │ claim cell (L1)
-   Game service (chests, players, invitations,           ▼
-   live feed, stats)                       Player browser: local wallet, preimage, claim
-        ▲
-        └─────────────────── web page ───────────────────┘
-```
-
-- **LSP service and claim page:** reuse fiber-claim-cell's `lsp/` (hold invoices, claim cell creation, refunds, restart recovery) and `app/` (locally derived preimages, registration, on-chain claim) directly, changing the UI as the game needs.
-- **Node environment:** reuse fiber-claim-cell's `testnet-env.ts` to start the treasury and LSP nodes and open a channel.
-- **Game service (new):** manages chest codes, players, invitation relationships, the event stream and statistics. When a chest is found, it first calls the LSP's `lsp_async_request_invoice` to get an invoice for that player, then the treasury node calls `send_payment`.
-- **Status display:** show "Received" or "Flown back" only after observing the final state on chain or on the node.
-
-Needs to be stated explicitly: in a real deployment, the "official side" is the party that issues the rewards, and the LSP should be provided by Fiber's official hosted LSP or an operator such as Cellula. In the competition we run both sides, purely for demonstration.
 
 ## 7. Key parameters
 
-| Parameter | Default | Notes |
-| --- | --- | --- |
-| `D_final` | 24 hours | The value used by fiber-claim-cell's testnet end-to-end tests |
-| `Δ_settle` | 4 hours | Same as above |
-| `T_wake` | 20 seconds | How long to wait after receiving a payment before creating the claim cell on chain; players have no channels, so almost all claims go on chain |
-| Chest countdown | About 24 hours | Derived from the parameters above; the actual expiry time shown on the page is authoritative |
-| Confirmations before claiming | 1–4 blocks | Fewer means faster opening; a low value is fine on testnet |
-| LSP cap on number and amount of claim cells | Set high enough | No anti-abuse, but the caps must not block normal players |
-| Treasury-to-LSP channel capacity | Enough to cover the total amount of all unopened chests | The money of unopened chests stays locked in the channel |
-| Unopened chests pending per channel at once | **90, measured**; open multiple treasury channels according to "concurrent unopened chests ÷ 90" | Each unopened chest occupies one in-flight TLC for up to 24 hours. The Fiber protocol limit is 125, but route selection skips a channel with too many pending payments, so the 91st payment fails with "no path found" (see the [environment validation notes](devlog/2026-12-08.md)) |
-
-## 8. Chest states
-
-| What the player sees | Meaning | Corresponding LSP state |
-| --- | --- | --- |
-| Sending | The treasury has paid; the LSP has not yet locked it or not yet put it on chain | `OPEN`, `HELD`, `CELL_PENDING` |
-| Ready to open (glowing) | The claim cell is on chain and can be claimed | `CELL_LIVE` |
-| Opening | The claim transaction has been submitted and is awaiting confirmation | `CELL_LIVE` (claim transaction in flight) |
-| Received | The claim transaction is confirmed | `CLAIMED`, `SETTLED` |
-| Flying back | Expired; the refund transaction has been submitted | `REFUNDING` |
-| Flown back | Refund complete; the money is back in the official treasury | `FAILED` |
-
-`REFUNDING` can still turn into `CLAIMED` if the player claims first, so "Flown back" is shown only once the state reaches `FAILED`.
-
-## 9. Data and evidence page
-
-This is what the judges use to decide whether "people are really using it":
-
-- the number of wallets that opened a chest, and how many of them received CKB for the first time in this entry;
-- the number and amount of chests sent, opened and flown back;
-- the distribution of time from finding a chest to receiving the money;
-- every entry links to the corresponding on-chain transaction or node record;
-- **the counting rules are written on the page, and the team's own test and demo traffic is marked separately and not mixed into real players' numbers.**
-
-## 10. Scope
-
-### P0 (before December 15)
-
-- The full loop of local wallet, starter chest, opening and flying back;
-- Three kinds of chests and invitations;
-- Home page, site-wide feed, leaderboard, how-it-works page, data and evidence page, devlog;
-- Public deployment, running continuously.
-
-### P1 (if time allows)
-
-- Connect JoyID and MetaMask;
-- Put a chest on chain only when it is opened, reducing on-chain advances and TLC usage;
-- Shorten the chest countdown to a few hours;
-- BlockBeat-style sound effects and animations for the site-wide feed.
-
-### Not planned
-
-- Anti-abuse, real-name verification, mainnet, rewards with real value, withdrawal to other chains.
-
-## 11. Acceptance
-
-- **A1** Open the URL in a mobile browser and get a wallet and a first chest within 30 seconds, without installing anything.
-- **A2** After opening, there is a corresponding claim transaction on testnet, the player address balance increases, and the page gives an explorer link.
-- **A3** A chest that is not opened flies back after it expires: the claim cell refund transaction is visible, the official payment is cancelled, and the treasury channel balance is restored.
-- **A4** Each of the three kinds of chests can be found and claimed; the same code can be claimed only once by the same player.
-- **A5** After an invitee's first opening, both sides receive an invitation chest.
-- **A6** The site-wide feed updates within a few seconds of an event.
-- **A7** The numbers on the data page can be matched one by one to on-chain transactions or node records; team traffic is marked separately.
-- **A8** With 100 players opening chests at the same time and 1000 unopened chests existing at once, the system neither errors nor hangs.
-- **A9** After the game service, the LSP service and the nodes are each restarted, chest states all recover correctly.
-
-## 12. Seven-day plan
-
-| Date | Goal |
+| Parameter | Value |
 | --- | --- |
-| 12/8 | Start the treasury and LSP nodes and open a channel; run "treasury pays → claim cell → claim on the web page" once end to end; measure the in-flight TLC limit of a channel |
-| 12/9 | Minimal game service: local wallet, starter chest, opening; **public URL**, start building in public |
-| 12/10 | Docs chests, on-chain chests; the first batch of unopened chests starts counting down, so real "fly backs" appear from 12/11 on |
-| 12/11 | Invitation chests, site-wide feed, leaderboard |
-| 12/12 | Data and evidence page; community posts to bring in players |
-| 12/13 | Load test (A8), restart test (A9), fixes; P1 if there is spare capacity |
-| 12/14 | Submission materials: README, judges' guide, evidence links; feature freeze |
-| 12/15 | Submission deadline |
+| Starting Embers | 20 |
+| Dues | 300 / 500 / 700, 1,200 / 1,800 / 2,400, 4,000 / 6,000 / 8,000; +5% per card brought |
+| Rewards | Commission card for a clean clear; one tier lower with debt; 1 Ash shard per night otherwise |
+| Starter grant | 1,000 testnet CKB; refundable to the sponsor after 7 days (script maximum 30) |
+| A run's cost to a player | About 700 CKB of working capital; about 142 CKB stays in each reward's token cell |
+| Verification cost | About 0.6–1.2 M cycles per run; a claim about 0.11 M; a grant about 31 K |
 
-The first batch of chests must go out before 12/12, otherwise the judges will not yet see real fly-back records after 24 hours.
+## 8. Acceptance
 
-## 13. Risks
-
-| Risk | Response |
+| Check | Status |
 | --- | --- |
-| Seven days is too tight | Only change the UI and reuse fiber-claim-cell as much as possible; every P1 item can be cut |
-| A channel's unopened-chest slots fill up (90 per channel, measured) | Open multiple treasury channels and rotate between them; or shorten the countdown; if necessary switch to "pay only when opened" |
-| Local wallet lost (browser data cleared) | Unopened chests fly back automatically on expiry, so no money is lost; the page points this out |
-| fiber-claim-cell is a reference implementation: state in a single JSON file, no rate limiting | Acceptable on testnet; during the load test, watch whether the JSON state file breaks under high concurrency |
-| The two nodes or services go down | Add monitoring and automatic restarts; chests expire and fly back during an outage, which is harmless to players |
-| Rules on reusing earlier work | The submission clearly lists what comes from fiber-claim-cell and what was built during the competition |
-| Relationship with the fiber-claim-cell grant proposal | If a proposal is submitted later, describe the parts built during the competition so it is not seen as a duplicate application |
+| The site is public and playable | Done: https://akane-cn.github.io/embers/ |
+| A run opened, played, recorded and claimed on testnet through the site | Done: browser end-to-end, two players |
+| A wallet with 0 CKB goes from the grant to a claimed reward | Done: browser end-to-end |
+| The node refuses a forged result, an over-mint and a card not held | Done: error codes 14, 35, 16 |
+| The JoyID lock accepts the game's transactions | Done: open, close, claim on testnet |
+| JoyID's popup signs a run end to end with a real passkey | Manual check by the maintainer |
+| All tests pass | Done: engine and game tests run in CI before every publish; the script tests run locally (they need clang and the RISC-V target) |
+| An agent can deploy the whole system from one line | Instructions written ([DEPLOY.md](../DEPLOY.md)) |
 
-## 14. Submission materials
+## 9. Risks
 
-- A reachable URL and a "five-minute guide for judges": open it, open a chest, leave one unopened, look at the data page;
-- The code repository, marking reused and new parts;
-- A link to the data and evidence page, plus explorer links for a few typical transactions (received, flown back);
-- The devlog.
+| Risk | Handling |
+| --- | --- |
+| A player searches a public seed offline for the best line | Accepted in this edition; duels and time limits planned |
+| The sponsor pool is drained | Testnet only; refill from the faucet; unclaimed grants return after 7 days |
+| JoyID changes its popup or cell deps | The game uses CCC's known scripts; the JoyID canary flags popup changes |
+| Testnet slowness | Progress panels show each step; runs can be resumed from chain |
+
+## 10. Submission
+
+The repository (https://github.com/Akane-CN/embers) and the site URL (https://akane-cn.github.io/embers/).

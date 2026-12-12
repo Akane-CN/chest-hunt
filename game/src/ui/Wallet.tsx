@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { ccc, ckbText, setSigner, shortAddress, txLink } from "../chain/chain";
+import { MOCK, ccc, ckbText, mock, setSigner, shortAddress, txLink } from "../chain/chain";
+import { refreshWallet } from "../game";
 import { useStore } from "../store";
 import { Modal } from "./Overlays";
 
@@ -12,7 +13,8 @@ export function SignerSync() {
   return null;
 }
 
-export const HOSTED_URL = "https://akane-cn.github.io/embers/";
+/** Where the on-chain build is hosted (set VITE_PUBLIC_URL when building a fork). */
+export const HOSTED_URL = import.meta.env.VITE_PUBLIC_URL || "https://akane-cn.github.io/embers/";
 
 /** Connect button or the connected wallet: address, CKB and a way to switch or disconnect. */
 export function WalletButton() {
@@ -20,6 +22,33 @@ export function WalletButton() {
   const { wallet, walletLoading, chainStatus, profile } = useStore();
   const zh = profile.lang === "zh";
   if (chainStatus === "unknown") return null;
+  if (MOCK) {
+    const toggle = () => {
+      if (wallet) mock.disconnect();
+      else mock.connect();
+      void refreshWallet();
+    };
+    return (
+      <span className="row" style={{ gap: 4 }}>
+        <span className="tag orange" title={zh ? "钱包、交易、出块都是模拟的" : "The wallet, transactions and blocks are simulated"}>
+          {zh ? "模拟链" : "MOCK CHAIN"}
+        </span>
+        <button className={`btn ${wallet ? "" : "gold"}`} onClick={toggle}>
+          {wallet ? `${shortAddress(wallet.address)} · ${ckbText(wallet.ckb)} CKB` : zh ? "连接模拟钱包" : "Connect mock wallet"}
+        </button>
+        <button
+          className="btn"
+          title={zh ? "清空模拟链状态" : "Reset the mock chain"}
+          onClick={() => {
+            mock.reset();
+            void refreshWallet();
+          }}
+        >
+          ↺
+        </button>
+      </span>
+    );
+  }
   if (chainStatus === "unavailable")
     return (
       <span className="muted" style={{ maxWidth: 260, textAlign: "right" }}>

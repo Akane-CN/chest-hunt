@@ -4,19 +4,49 @@
 
 可以玩的游戏本体：菜单用 React，牌桌用 PixiJS，动画用 GSAP，音效用 Howler。这里没有规则：每个操作都交给编译成 WebAssembly 的 Rust 引擎（`engine/crates/embers-wasm`），牌桌只负责播放引擎返回的事件。同一个引擎编译成 RISC-V 用于链上验证。
 
-## 运行
+## 调试界面
+
+只需要 Node：引擎（`public/embers.wasm`）已提交进仓库，也不需要运行任何服务。
 
 ```bash
-(cd ../engine && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
-npm install
+npm ci
 npm run dev
 ```
 
-`npm run dev` 和 `npm run build` 会先把引擎构建产物和美术图集复制到 `public/`（`scripts/sync-assets.mjs`）。`npm test` 通过 WebAssembly 接口完整打几局，并检查每盘磁带都能验证通过。`npm run sfx` 重新生成音效（用代码合成）。
+改代码后页面会自动刷新。离线练习完全不联网。
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run dev` | 游戏本体；离线练习，测试网连得上时也能上链 |
+| `npm run dev:mock` | 同上，但使用**模拟链**：模拟钱包、模拟交易和出块（带短暂延迟），钱包、进度、领奖这些界面不联网、不连钱包也能调。界面上有「模拟链」标记，↺ 可重置 |
+| 任何地址后加 `?mockchain` | 在任何构建（包括线上网站）里打开模拟链。`?mockchain=rich` 一开始就有全部卡牌和 5,000 CKB |
+| `npm test` | 通过 WebAssembly 接口完整打几局，每盘磁带都必须验证通过 |
+| `npm run build` | 生成静态网站到 `dist/` |
+
+改哪里：
+
+| 想改 | 文件 |
+| --- | --- |
+| 牌桌、卡牌、动画 | `src/pixi/board.ts` |
+| 菜单、拍卖、结算、弹窗 | `src/ui/*.tsx`、`src/styles.css` |
+| 双语文字 | `src/i18n.ts`、`src/content.ts` |
+| 操作的处理、存档、回放 | `src/game.ts` |
+| 链上交易，以及模拟链 | `src/chain/chain.ts`、`src/chain/mock.ts` |
+| 美术 | `../art/tools/`（用代码绘制），之后运行 `npm run sync` |
+
+在浏览器控制台里，`embers.store.getState()` 可以看到整个界面状态，`embers.game` 提供各种操作，例如 `embers.game.act([3])` 是燃烧。在设置里把动画速度调到 ×4，一局很快就能打完。
+
+改了 Rust 引擎之后，先重新构建，再运行 `npm run sync` 把新构建复制进 `public/`。提交引擎改动时，把 `public/embers.wasm` 一起提交：
+
+```bash
+(cd ../engine && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
+```
+
+`npm run sfx` 重新生成音效（用代码合成）。
 
 ## 内容
 
-- 标题、黑色账本（最多选 3 张账本卡；本局委托在这里声明）、讨债牌桌、午夜拍卖、结算页、玩法说明、原理与链上、磁带记录（回放并验证任意磁带）、设置。中英双语。
+- 标题、黑色账本（最多选 3 张账本卡；链上模式下就是钱包里的卡牌代币），开局后由种子抽出的本局委托、讨债牌桌、午夜拍卖、结算页、玩法说明、原理与链上、磁带记录（回放并验证任意磁带）、设置。中英双语。
 - 讨债时的快捷键：1–8 选牌（按显示顺序），Enter 出牌，D 弃牌，S 燃烧，Esc 取消选择。
 - 手牌按点数排序显示；黄铜议员那一场保持抽牌顺序，因为他的规则会弃掉最右边的牌。
 - 存档在本设备的 IndexedDB 中：收藏（代替链上卡牌代币余额）、进行中的对局（存为磁带，读档时重放恢复），以及最多 40 盘已完成的磁带。

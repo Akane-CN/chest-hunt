@@ -1,84 +1,105 @@
 English | [中文](README.zh-CN.md)
 
-# Chest Hunt
+# Embers · 余烬
 
-> **The project has been renamed Embers (余烬).** This repository was originally called chest-hunt. "Chest Hunt" validated the underlying mechanism: a new player can receive a Fiber payment without any preparation, and money nobody claims is refunded automatically. The actual competition entry is the deck-building game *Embers*, built on the same mechanism; see [docs/RULES.md](docs/RULES.md) for its rules, [game/](game/) for the playable client and [engine/](engine/) for the Rust rules engine and [contracts/](contracts/README.md) for the on-chain scripts: tape verification, Ledger card tokens and commission payouts (deployed on testnet). The rest of this page describes the Chest Hunt stage and is kept as a demonstration of the mechanism.
+**A pixel-art deck-building card game whose every run is verified on CKB.** You play poker hands to pay nine debt collectors over three nights, and your Embers are both your life and your money. When a run ends, its tape of every action is replayed on chain by the same Rust engine you played in the browser, and the reward is minted by a script that no one holds a key to.
 
-**The official side slips an unopened chest into your hands: you need nothing in advance, no CKB and no Fiber channel, and opening it pays you for real; leave it unopened and the chest flies back to the official treasury when it expires.**
+**Play:** https://akane-cn.github.io/embers/ (CKB testnet; a wallet with no CKB can start with a sponsored grant)
 
-A treasure hunt running on the CKB testnet that shows one capability of [Fiber Network](https://github.com/nervosnetwork/fiber): **paying a newcomer who has prepared nothing, with unclaimed money automatically refunded along the original path, and no custodian in between.**
+**Deploy your own copy with an agent:** paste this line to your coding agent:
 
-> Testnet CKB only; the tokens have no value. This is not an airdrop and you cannot earn money from it.
+```text
+Deploy Embers (on-chain scripts and the game site) on the CKB testnet by following https://github.com/Akane-CN/embers/blob/main/DEPLOY.md
+```
 
-## Take a look
+![The fight board](docs/devlog/img/2026-12-10-e-fight.png)
 
-[**3-minute recording**](reports/demo/chest-hunt-demo.mp4): a new player with nothing prepared opens one chest, leaves another alone, and watches it fly back to the official treasury. Everything runs on the CKB testnet with real Fiber nodes; the yellow line at the bottom is a live readout of the treasury channel. For the recording the countdown was shortened to 7 minutes, and the waiting parts are sped up 20×.
+## What makes it a CKB game
 
-![Storyboard of the recording](reports/demo/storyboard.png)
+- **One engine, two targets.** The rules are a `no_std` Rust crate. Compiled to WebAssembly (112 KB), it runs the game in the browser; compiled to RISC-V, it runs in CKB-VM inside the `embers-run` script. The browser and the chain cannot disagree about a run.
+- **The chain picks the seed.** A run opens as a cell. Its seed is the hash of the block that commits it plus the cell's out point, so nobody can choose the deck order, not even the game. The commission (the card a clean clear earns) is drawn from the same seed.
+- **Results are replayed, not trusted.** Closing a run puts its tape (about 200 bytes) in the witness. The script checks that the tape belongs to this run cell, replays every action, and accepts the result cell only if it matches the replay byte for byte. A whole run costs about 1 M cycles.
+- **Cards are tokens nobody can print.** Each Ledger card and the Ash shards are xUDT tokens. Their only minter is `embers-mint`, a lock that anyone may use without a signature, but only to mint exactly what the result cells burned in the same transaction earn, to the players they belong to. A run can bring only the cards the player's wallet holds.
+- **Newcomers need no CKB.** `embers-sponsor` lets any page turn a sponsor's pool cell into a claim cell paying 1,000 testnet CKB to a new player. The claim cell is fiber-claim-cell's async-claim-lock: it pays only the player, refunds only the sponsor after expiry, and takes its fee from itself. No signature is needed, and nothing is lost if nobody claims.
+- **No server.** The site is static: it talks to the public testnet RPC and to the player's wallet through the CCC connector (JoyID, MetaMask, UniSat, OKX and others).
 
-## Status
+## Try it in three minutes
 
-An online hackathon entry, deadline 2026-12-15, developed in public.
+1. Open https://akane-cn.github.io/embers/ and press **Connect wallet (testnet)**.
+2. **Start a run.** The Black Ledger is **On chain**. If the wallet has under about 700 CKB, press **Get a starter grant**: two transactions, no signature.
+3. Press **Open on chain** and sign once. When the block lands, the run starts on its seed, and the commission shows.
+4. Play: select cards and **Play** or **Discard**; burn Embers to **Stoke**; shop at the Midnight Auction between fights. Settings → Animation speed ×4 speeds things up. **Menu → Abandon run** ends a run at once.
+5. On the result screen, press **Record and claim** and sign twice. The script replays your tape; the mint lock mints your reward. Each step links to the testnet explorer.
 
-- [x] Day 1: Fiber nodes, on-chain claim and refund on expiry working on testnet; a minimal "find a chest → official payment → open it on the web page" working ([devlog](docs/devlog/2026-12-08.md))
-- [x] Day 2: fiber-claim-cell installable from GitHub; first player page, with entering a chest code and clicking Open both working on the real page ([devlog](docs/devlog/2026-12-09.md))
-- [x] Day 3: recording of the full experience (opening, flying back) ([devlog](docs/devlog/2026-12-10.md))
-- [ ] Three kinds of chests, invitations, site-wide feed, leaderboard, data page
-- [ ] Public URL to try it
+No wallet? **Practice** mode is the same game, offline. **Tapes** replays and verifies any finished run.
 
-Requirements and plan: [docs/PRD.md](docs/PRD.md).
+## How a run flows
 
-## How it works
+```mermaid
+flowchart LR
+  A["Open<br/>run cell, player's lock<br/>(cards checked)"] --> B["Seed<br/>block hash + out point"]
+  B --> C["Play in the browser<br/>Rust engine as WebAssembly"]
+  C --> D["Close<br/>tape in witness → embers-run replays it<br/>→ result cell"]
+  D --> E["Claim<br/>burn result → embers-mint mints<br/>the card or shards"]
+  G["Sponsor pool<br/>embers-sponsor"] -- "claim cell, no signature" --> H["New player's wallet"]
+  H --> A
+```
 
-1. The player opens the web page; the browser generates a wallet locally, signs once, and registers with the LSP to be able to receive payments.
-2. The player finds a chest code; the game service asks the LSP for a **hold invoice** addressed to that player, and the treasury node pays it. The money is locked in the channel and not yet actually handed over.
-3. The player has no channel, so the LSP locks the money into an on-chain **claim cell** that only that player can claim.
-4. Opening: the player page submits a claim transaction on chain, with no signature and without the player holding any CKB. The preimage revealed by the claim lets the LSP settle with the treasury.
-5. Nobody opens it: the claim cell expires back to the LSP, the LSP cancels the invoice, and the treasury's payment is refunded along the original path.
+## On testnet
 
-## Reused vs. new
+| Script | Code hash (`data2`) | Size |
+| --- | --- | --- |
+| `embers-run` (type) | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
+| `embers-mint` (lock) | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
+| `embers-sponsor` (lock) | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a` | 17,592 B |
 
-| Part | Source |
+Cell deps, token type hashes and the sponsor pool are in [contracts/deployments/testnet.json](contracts/deployments/testnet.json). Evidence, each on the testnet explorer:
+
+| What | Transactions |
 | --- | --- |
-| Claim cell lock script, LSP module, claim and verification logic, testnet node scripts | npm dependency [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell), installed directly from GitHub at a pinned commit (see [package.json](package.json)) |
-| Game service (chests, redemption, and hosting the player page) | This repository, [server/](server/), new during the competition |
-| Player page (local wallet, entering chest codes, opening chests) | This repository, [web/](web/), new during the competition |
-| End-to-end scripts, channel capacity test | This repository, [scripts/](scripts/), new during the competition |
-| Chest UI, three kinds of chests, invitations, data page | New during the competition (in progress) |
+| A run cleared, its L1 card minted; the next run brought that L1 | [open](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [close](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [claim](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [open with L1](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
+| A wallet with 0 CKB: grant, then a run with its reward | [grant](https://testnet.explorer.nervos.org/transaction/0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778) · [claim the grant](https://testnet.explorer.nervos.org/transaction/0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f) · [reward](https://testnet.explorer.nervos.org/transaction/0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9) |
+| The JoyID lock accepting the game's layout (signature in witness 0, tape in witness 1) | [close](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
-## Run locally
+The node refused, as it should: a forged result (script error 14), an over-mint (35), and a run bringing a card not held (16). Records: [reports/](reports/).
 
-Requirements: Node.js 22, Rust (to build the Fiber node), Playwright Chromium available globally, and a private key holding testnet CKB ([faucet](https://faucet.nervos.org); the first run needs about 3,000 CKB).
+## Tests
 
-```bash
-git clone https://github.com/Akane-CN/embers
-```
+| Suite | Count | What |
+| --- | --- | --- |
+| Rules engine (`engine/`) | 16 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds |
+| Scripts in CKB-VM (`contracts/tests`) | 18 | Every accepted and refused shape of open, close, claim and grant, with the real xUDT and claim-lock binaries |
+| Game (`game/`) | 6 | Whole runs through the WebAssembly interface; every tape verifies |
+| Browser, on testnet | 3 scripts | Two players' runs; a 0-CKB newcomer; the JoyID popup up to its gate |
 
-```bash
-cd embers && npm install
-```
+Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). A competent bot clears about 52% of runs with no Ledger cards and about 78% with three; see [RULES §15](docs/RULES.md).
 
-`npm install` installs fiber-claim-cell from GitHub and builds it on the spot.
+## Repository
 
-Build the Fiber node (v0.10.1):
+| Path | What |
+| --- | --- |
+| [game/](game/README.md) | The game: React, PixiJS, GSAP, Howler; the wallet and chain code in `src/chain/` |
+| [engine/](engine/README.md) | The Rust rules engine, the WebAssembly wrapper and the balance simulator |
+| [contracts/](contracts/README.md) | `embers-run`, `embers-mint`, `embers-sponsor` and their CKB-VM tests |
+| [art/](art/README.md) | 162 sprites, drawn from code in the setting's 12-colour palette |
+| [scripts/chain/](scripts/chain/) | Deploy and end-to-end scripts for testnet |
+| [docs/](docs/) | [Rules](docs/RULES.md), [product requirements](docs/PRD.md), [devlog](docs/devlog/) |
+| [DEPLOY.md](DEPLOY.md) | Full deployment, written for an AI agent |
+| `server/`, `web/`, [docs/archive/](docs/archive/chest-hunt.md) | *Chest Hunt*, this repository's first stage, which proved the claim-cell mechanism with Fiber |
 
-```bash
-git clone --branch v0.10.1 https://github.com/nervosnetwork/fiber && (cd fiber && cargo build --release -p fiber-bin)
-```
+**Work on the UI** with Node only: `cd game && npm ci && npm run dev`. `npm run dev:mock` simulates the wallet and the chain, so every screen works offline ([details](game/README.md#working-on-the-ui)).
 
-Run end to end:
+## Limits
 
-```bash
-TESTNET_PRIVATE_KEY=0x... NODE_USE_ENV_PROXY=1 FNN_BIN=/path/to/fiber/target/release/fnn FNN_CONFIG_TEMPLATE=/path/to/fiber/config/testnet/config.yml npm run e2e:local
-```
+- **Testnet only.** The sponsor pool has no per-player limit; that is fine on testnet and would need one on mainnet.
+- **A seed can be searched.** A player can replay a run's public seed offline before closing it. The result is still exactly what the tape says, but the best line can be found. Same-seed duels and time limits are the planned answer.
+- **JoyID's popup is tested by hand.** It rejects automated (virtual) passkeys. The on-chain JoyID lock is tested automatically and accepts the game's transactions.
+- **Card art is in English only.** Card names and texts appear in Chinese in the tooltips, and everything else in the game is in both languages.
 
-The script starts Fiber nodes on the local machine and opens channels on testnet (state is kept in `FIBER_E2E_DIR`, default `/home/user/.fiber-e2e`, and reused afterwards), then builds the player page and uses a headless browser to play a brand-new player: enter a chest code, wait for the chest to be ready, click Open. The report is written to `reports/e2e-local.json`. `NODE_USE_ENV_PROXY=1` is only needed in environments that reach the internet through a proxy.
+## Credits
 
-## Limitations
-
-- Testnet only; the fiber-claim-cell lock script and LSP module have only had an internal review, with no third-party audit. Do not use them on mainnet.
-- During the competition both the official treasury and the LSP are run by us, for demonstration only. In a real deployment the LSP should be provided by Fiber's official hosted LSP or another operator.
+Original game: setting from the *Cinder Ledger* (余烬账本) design document, with all rules, cards, numbers and art made for this project. The genre (poker hands with chips × mult) is a reference only. The claim cell comes from [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell). The pixel font is [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) (SIL OFL 1.1). The wallet connector is [CCC](https://github.com/ckb-devrel/ccc).
 
 ## License
 
-[Apache License 2.0](LICENSE).
+[Apache 2.0](LICENSE)

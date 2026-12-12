@@ -4,19 +4,49 @@ English | [中文](README.zh-CN.md)
 
 The playable game: React for the menus, PixiJS for the board, GSAP for the animation, Howler for the sounds. The rules are not here: every action goes to the Rust engine (`engine/crates/embers-wasm`) compiled to WebAssembly, and the board only plays back the events the engine returns. The same engine compiles to RISC-V for on-chain verification.
 
-## Run it
+## Working on the UI
+
+Node alone is enough: the engine (`public/embers.wasm`) is committed, and no service has to run.
 
 ```bash
-(cd ../engine && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
-npm install
+npm ci
 npm run dev
 ```
 
-`npm run dev` and `npm run build` first copy the engine build and the art atlas into `public/` (`scripts/sync-assets.mjs`). `npm test` plays whole runs through the WebAssembly interface and checks that every tape verifies. `npm run sfx` regenerates the sound effects (synthesized from code).
+The page reloads as you edit. Practice mode plays fully offline.
+
+| Command | What it gives you |
+| --- | --- |
+| `npm run dev` | The game; practice offline, and on chain when the testnet is reachable |
+| `npm run dev:mock` | The same with a **simulated chain**: a mock wallet, mock transactions and blocks with short delays, so the wallet, progress and reward screens work with no network and no wallet. A "MOCK CHAIN" tag shows it; ↺ resets it |
+| `?mockchain` in any URL | The simulated chain on any build, even the live site. `?mockchain=rich` starts with every card and 5,000 CKB |
+| `npm test` | Whole runs through the WebAssembly interface; every tape must verify |
+| `npm run build` | The static site in `dist/` |
+
+Where things are:
+
+| To change | Edit |
+| --- | --- |
+| The fight board, cards, animations | `src/pixi/board.ts` |
+| Menus, auction, results, modals | `src/ui/*.tsx`, `src/styles.css` |
+| Texts in both languages | `src/i18n.ts`, `src/content.ts` |
+| What happens on an action, saves, replays | `src/game.ts` |
+| Chain transactions, and the simulated chain | `src/chain/chain.ts`, `src/chain/mock.ts` |
+| Art | `../art/tools/` (drawn from code), then `npm run sync` |
+
+In the browser console, `embers.store.getState()` shows the whole UI state, and `embers.game` exposes the actions, for example `embers.game.act([3])` to Stoke. Settings → Animation speed ×4 makes runs quick.
+
+After changing the Rust engine, rebuild it, then `npm run sync` copies the fresh build into `public/`. Commit `public/embers.wasm` together with the engine change:
+
+```bash
+(cd ../engine && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
+```
+
+`npm run sfx` regenerates the sound effects (synthesized from code).
 
 ## What is in it
 
-- Title, Black Ledger (choose up to 3 Ledger cards; the run commission is declared here), the fight board, the Midnight Auction, the result screen, How to play, How it works, Tapes (replay and verify any tape), Settings. English and Chinese.
+- Title, Black Ledger (choose up to 3 Ledger cards; on chain, the wallet's card tokens), the run commission drawn from the seed when the run opens, the fight board, the Midnight Auction, the result screen, How to play, How it works, Tapes (replay and verify any tape), Settings. English and Chinese.
 - Keys in a fight: 1–8 select (in the order shown), Enter play, D discard, S stoke, Esc clear.
 - The hand is shown sorted by rank; under the Brass Councillor it keeps the drawn order, because his rule discards the rightmost card.
 - Saves to IndexedDB on this device: the collection (stands in for card-token balances), the run in progress (stored as its tape and rebuilt by replay), and up to 40 finished tapes.

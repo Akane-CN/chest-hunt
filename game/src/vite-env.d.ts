@@ -1,0 +1,10 @@
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  /** "1": simulated chain (npm run dev:mock). */
+  readonly VITE_MOCK_CHAIN?: string;
+  /** "1": test builds only, a private-key signer hook for end-to-end tests. */
+  readonly VITE_TEST_HOOKS?: string;
+  /** The hosted on-chain build, linked from pages that cannot reach the network. */
+  readonly VITE_PUBLIC_URL?: string;
+}

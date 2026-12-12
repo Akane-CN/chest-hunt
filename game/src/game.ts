@@ -35,6 +35,7 @@ export async function boot() {
   setVolume(profile.volume);
   st().set({ profile, history, hasSaved: !!saved, screen: "title" });
   chain.onSignerChange(() => void refreshWallet());
+  if (chain.MOCK) void refreshWallet();
   void chain.reachable().then((ok) => st().set({ chainStatus: ok ? "ready" : "unavailable", chainMode: ok }));
 }
 
@@ -244,7 +245,7 @@ function toPayout(p: { token: number; amount: string } | null, full: boolean): P
 // ------------------------------------------------------------------ chain
 
 export async function refreshWallet() {
-  if (!chain.getSigner()) return st().set({ wallet: null });
+  if (!chain.MOCK && !chain.getSigner()) return st().set({ wallet: null });
   st().set({ walletLoading: true });
   try {
     st().set({ wallet: await chain.readAccount() });

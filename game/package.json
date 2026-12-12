@@ -11,7 +11,8 @@
     "build": "npm run sync && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "npm run sync && vitest run",
-    "build:test": "npm run sync && VITE_TEST_HOOKS=1 vite build --outDir dist-test"
+    "build:test": "npm run sync && VITE_TEST_HOOKS=1 vite build --outDir dist-test",
+    "dev:mock": "npm run sync && VITE_MOCK_CHAIN=1 vite"
   },
   "dependencies": {
     "@ckb-ccc/connector-react": "^2.3.1",

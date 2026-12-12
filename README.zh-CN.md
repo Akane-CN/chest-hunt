@@ -1,84 +1,105 @@
 [English](README.md) | 中文
 
-# 宝箱猎人 · Chest Hunt
+# 余烬 · Embers
 
-> **项目更名：余烬（Embers）。** 这个仓库原名 chest-hunt。"宝箱猎人"验证了底层机制：新玩家不需要任何准备就能收到 Fiber 付款，没人领的钱自动退回。正式参赛作品是基于同一机制的卡牌构筑游戏《余烬》，规则见 [docs/RULES.zh-CN.md](docs/RULES.zh-CN.md)，可玩的客户端在 [game/](game/README.zh-CN.md)，Rust 规则引擎在 [engine/](engine/)，链上脚本在 [contracts/](contracts/README.zh-CN.md)：磁带验证、账本卡代币、委托奖励发放（已部署到测试网）。下文是宝箱猎人阶段的说明，保留作为原理演示。
+**一款像素风卡牌构筑游戏，每一局都在 CKB 上验证。** 你用扑克牌型应付三夜九位讨债人；余烬既是你的生命，也是你的钱。一局结束时，记录全部操作的磁带会在链上被重放：用的正是你在浏览器里玩的那份 Rust 引擎。奖励则由一个没有任何人持有私钥的脚本铸出。
 
-**官方往你手里塞一个待开启的宝箱：你什么都不用准备，没有 CKB、没有 Fiber 通道，打开就能真实到账；不打开，宝箱到期自己飞回官方宝库。**
+**试玩：** https://akane-cn.github.io/embers/ （CKB 测试网；没有 CKB 的钱包可以先领新手赞助）
 
-一个跑在 CKB 测试网上的寻宝游戏，用来展示 [Fiber Network](https://github.com/nervosnetwork/fiber) 的一项能力：**给一个毫无准备的新人付款，没人领的钱自动原路退回，中间没有人托管。**
+**让 Agent 部署一套自己的：** 把这一行粘贴给你的编程 Agent：
 
-> 只用 CKB 测试网，代币没有任何价值。不是空投，不能赚钱。
+```text
+Deploy Embers (on-chain scripts and the game site) on the CKB testnet by following https://github.com/Akane-CN/embers/blob/main/DEPLOY.md
+```
 
-## 先看一看
+![讨债牌桌](docs/devlog/img/2026-12-10-e-fight.png)
 
-[**3 分钟录屏**](reports/demo/chest-hunt-demo.mp4)：一个什么都没准备的新玩家打开一个宝箱、放着另一个不管、看它飞回官方宝库。全程在 CKB 测试网上用真实的 Fiber 节点完成，底部黄色一行是官方宝库通道的实时读数。为了录屏，倒计时被缩短到 7 分钟，等待部分快进了 20 倍。
+## 它为什么是一个 CKB 游戏
 
-![录屏分镜](reports/demo/storyboard.png)
+- **一份引擎，两个目标。** 规则是一个 `no_std` 的 Rust crate。编译成 WebAssembly（112 KB）在浏览器里跑游戏；编译成 RISC-V 在 `embers-run` 脚本里、在 CKB-VM 中运行。浏览器和链对同一局不可能有分歧。
+- **种子由链决定。** 开局时创建一个对局 Cell，种子 = 提交它的区块哈希 + 它的 out point，所以谁都没法挑选牌序，游戏方也不行。委托（无债通关能拿到的卡）也由同一个种子抽出。
+- **结果靠重放，而不是靠信任。** 结束一局时，磁带（约 200 字节）放进 witness。脚本先检查磁带属于这个对局 Cell，再重放每一个操作，结果 Cell 必须与重放结果逐字节一致才被接受。一整局约 100 万 cycles。
+- **卡牌是谁都印不出来的代币。** 每种账本卡和灰烬碎片都是 xUDT 代币，唯一的铸币方是 `embers-mint`。这是一个 lock，任何人不用签名就能动用它，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量，并且只能发给对应的玩家。开局时也只能带钱包里真正持有的卡。
+- **新玩家不需要 CKB。** 任何页面都能用 `embers-sponsor` 把赞助方的一个池子 Cell 变成一个 claim cell，付给新玩家 1,000 测试网 CKB。这个 claim cell 是 fiber-claim-cell 的 async-claim-lock：只能付给玩家，过期后只能退回赞助方，手续费从自身扣。全程不需要签名，没人领也不会丢。
+- **没有服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。
 
-## 状态
+## 三分钟上手
 
-线上黑客松作品，2026-12-15 截止，采用 build in public 的方式开发。
+1. 打开 https://akane-cn.github.io/embers/ ，点 **Connect wallet (testnet)**。
+2. 点**开始一局**。黑色账本处于**链上**模式；钱包里不到约 700 CKB 时，点**领取新手赞助**：两笔交易，不用签名。
+3. 点**链上开局**，签名一次。出块后用该区块的种子开局，委托随即显示。
+4. 开始玩：选牌后**出牌**或**弃牌**；花余烬**燃烧**加倍率；每两场之间去午夜拍卖买东西。设置 → 动画速度 ×4 可以加快节奏；**菜单 → 放弃本局**会立即结束。
+5. 在结算页点**记上链并领取**，签名两次。脚本重放你的磁带，铸币 lock 铸出奖励；每一步都附测试网浏览器链接。
 
-- [x] 第 1 天：Fiber 节点、链上领取、到期退回在测试网上跑通；最小的"找到宝箱 → 官方付款 → 网页开箱"跑通（[开发日志](docs/devlog/2026-12-08.zh-CN.md)）
-- [x] 第 2 天：fiber-claim-cell 可从 GitHub 安装；第一版玩家页面，输入宝箱码、点开箱都在真实页面上跑通（[开发日志](docs/devlog/2026-12-09.zh-CN.md)）
-- [x] 第 3 天：完整体验录屏（开箱、飞回）（[开发日志](docs/devlog/2026-12-10.zh-CN.md)）
-- [ ] 三类宝箱、邀请、全站动态、排行榜、数据页
-- [ ] 公开体验网址
+没有钱包？**离线练习**是同一个游戏，只是不联网。**磁带记录**可以回放并验证任何已完成的一局。
 
-需求与计划见 [docs/PRD.zh-CN.md](docs/PRD.zh-CN.md)。
+## 一局怎么流转
 
-## 怎么做到的
+```mermaid
+flowchart LR
+  A["开局<br/>对局 Cell，玩家的 lock<br/>（检查持卡）"] --> B["种子<br/>区块哈希 + out point"]
+  B --> C["在浏览器里玩<br/>Rust 引擎（WebAssembly）"]
+  C --> D["结束<br/>磁带放进 witness → embers-run 重放<br/>→ 结果 Cell"]
+  D --> E["领奖<br/>销毁结果 → embers-mint 铸出<br/>卡牌或碎片"]
+  G["赞助池<br/>embers-sponsor"] -- "claim cell，无需签名" --> H["新玩家的钱包"]
+  H --> A
+```
 
-1. 玩家打开网页，浏览器本地生成一个钱包，签一次名，向 LSP 注册收款能力。
-2. 玩家找到宝箱码，游戏服务向 LSP 要一张发给他的 **hold invoice**，官方宝库节点付款。钱被锁在通道里，还没真正交出去。
-3. 玩家没有通道，LSP 把这笔钱锁进链上的 **claim cell**，只有该玩家能领。
-4. 开箱：玩家页面在链上提交领取交易，不需要签名，也不需要玩家持有 CKB。领取时公开的原像让 LSP 向宝库结算。
-5. 没人开：claim cell 到期退回 LSP，LSP 取消 invoice，官方宝库的付款原路退回。
+## 测试网部署
 
-## 复用与新做
+| 脚本 | Code hash（`data2`） | 大小 |
+| --- | --- | --- |
+| `embers-run`（type） | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
+| `embers-mint`（lock） | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
+| `embers-sponsor`（lock） | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a` | 17,592 B |
 
-| 部分 | 来源 |
+cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.json](contracts/deployments/testnet.json)。证据（都可在测试网浏览器查看）：
+
+| 内容 | 交易 |
 | --- | --- |
-| claim cell 锁脚本、LSP 模块、领取与校验逻辑、测试网节点脚本 | npm 依赖 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell)，直接从 GitHub 安装并固定提交（见 [package.json](package.json)） |
-| 游戏服务（宝箱、兑换，并托管玩家页面） | 本仓库 [server/](server/)，比赛期间新做 |
-| 玩家页面（本地钱包、输入宝箱码、开箱） | 本仓库 [web/](web/)，比赛期间新做 |
-| 端到端脚本、通道容量测试 | 本仓库 [scripts/](scripts/)，比赛期间新做 |
-| 宝箱界面、三类宝箱、邀请、数据页 | 比赛期间新做（进行中） |
+| 一局通关，铸出它的 L1 卡；下一局带着这张 L1 开局 | [开局](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [结束](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [领奖](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [带 L1 开局](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
+| 0 CKB 的钱包：领赞助，再打一局拿奖励 | [赞助](https://testnet.explorer.nervos.org/transaction/0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778) · [领进钱包](https://testnet.explorer.nervos.org/transaction/0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f) · [奖励](https://testnet.explorer.nervos.org/transaction/0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9) |
+| JoyID lock 接受游戏的交易结构（签名在 witness 0，磁带在 witness 1） | [结束](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
-## 本地运行
+节点也按预期拒绝了：伪造的结果（脚本错误码 14）、超额铸币（35）、带着不持有的卡开局（16）。记录见 [reports/](reports/)。
 
-需要：Node.js 22、Rust（编译 Fiber 节点）、全局可用的 Playwright Chromium、一个有测试网 CKB 的私钥（[水龙头](https://faucet.nervos.org)，首次运行约需 3,000 CKB）。
+## 测试
 
-```bash
-git clone https://github.com/Akane-CN/embers
-```
+| 测试 | 数量 | 内容 |
+| --- | --- | --- |
+| 规则引擎（`engine/`） | 16 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率 |
+| CKB-VM 中的脚本（`contracts/tests`） | 18 | 开局、结束、领奖、赞助各种被接受和被拒绝的情形，使用真实的 xUDT 和 claim lock 二进制 |
+| 游戏（`game/`） | 6 | 通过 WebAssembly 接口完整打局，每盘磁带都验证通过 |
+| 浏览器，测试网 | 3 个脚本 | 两位玩家的对局；一位 0 CKB 的新玩家；JoyID 弹窗测到被拦截为止 |
 
-```bash
-cd embers && npm install
-```
+数值平衡靠成千上万局模拟调出（`engine/crates/embers-sim`）：能力合格的机器人不带账本卡约 52% 通关，带三张约 78%，见 [RULES §15](docs/RULES.zh-CN.md)。
 
-`npm install` 会从 GitHub 安装 fiber-claim-cell 并当场编译。
+## 仓库结构
 
-编译 Fiber 节点（v0.10.1）：
+| 路径 | 内容 |
+| --- | --- |
+| [game/](game/README.zh-CN.md) | 游戏：React、PixiJS、GSAP、Howler；钱包与链上代码在 `src/chain/` |
+| [engine/](engine/README.zh-CN.md) | Rust 规则引擎、WebAssembly 封装、数值模拟器 |
+| [contracts/](contracts/README.zh-CN.md) | `embers-run`、`embers-mint`、`embers-sponsor` 及其 CKB-VM 测试 |
+| [art/](art/README.zh-CN.md) | 162 个精灵图，按世界观的 12 色调色板用代码绘制 |
+| [scripts/chain/](scripts/chain/) | 测试网部署与端到端脚本 |
+| [docs/](docs/) | [规则](docs/RULES.zh-CN.md)、[产品需求](docs/PRD.zh-CN.md)、[开发日志](docs/devlog/) |
+| [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) | 完整部署说明，写给 AI Agent |
+| `server/`、`web/`、[docs/archive/](docs/archive/chest-hunt.zh-CN.md) | 本仓库第一阶段《宝箱猎人》，用 Fiber 验证了 claim cell 机制 |
 
-```bash
-git clone --branch v0.10.1 https://github.com/nervosnetwork/fiber && (cd fiber && cargo build --release -p fiber-bin)
-```
+**只调界面**只需要 Node：`cd game && npm ci && npm run dev`。`npm run dev:mock` 会模拟钱包和链，所有界面都能离线调（[详情](game/README.zh-CN.md#调试界面)）。
 
-跑端到端：
+## 限制
 
-```bash
-TESTNET_PRIVATE_KEY=0x... NODE_USE_ENV_PROXY=1 FNN_BIN=/path/to/fiber/target/release/fnn FNN_CONFIG_TEMPLATE=/path/to/fiber/config/testnet/config.yml npm run e2e:local
-```
+- **只在测试网。** 赞助池没有每人限额；测试网上没问题，上主网需要加。
+- **种子可以被搜索。** 玩家可以在结束前离线反复重放同一局的公开种子：结果仍然完全由磁带决定，但可以找到最优打法。计划用同种子对决和时间限制来应对。
+- **JoyID 弹窗需要人工测试。** 它会拒绝自动化（虚拟）passkey。链上的 JoyID lock 已自动测试，并接受游戏的交易。
+- **卡面美术只有英文。** 卡名和说明在悬停提示里有中文，游戏其他部分都是中英双语。
 
-脚本会在本机起 Fiber 节点、在测试网开通道（状态保存在 `FIBER_E2E_DIR`，默认 `/home/user/.fiber-e2e`，之后复用），然后构建玩家页面，用无头浏览器扮演一个全新玩家：输入宝箱码、等宝箱就绪、点开箱，报告写到 `reports/e2e-local.json`。`NODE_USE_ENV_PROXY=1` 只在需要经代理上网的环境里用到。
+## 致谢
 
-## 边界
+原创游戏：世界观来自《余烬账本》（Cinder Ledger）设定文档；规则、卡牌、数值和美术都是为本项目原创。玩法类型（扑克牌型 + 筹码 × 倍率）仅作参考。claim cell 来自 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell)。像素字体是[缝合像素字体](https://github.com/TakWolf/fusion-pixel-font)（SIL OFL 1.1）。钱包连接器是 [CCC](https://github.com/ckb-devrel/ccc)。
 
-- 只用测试网；fiber-claim-cell 的锁脚本和 LSP 模块只做过内部评审，没有第三方审计，不要用于主网。
-- 比赛中官方宝库和 LSP 都由我们运行，只为演示。真实场景里 LSP 应由 Fiber 官方的 hosted LSP 或其他运营方提供。
+## 许可证
 
-## 许可
-
-[Apache License 2.0](LICENSE)。
+[Apache 2.0](LICENSE)
